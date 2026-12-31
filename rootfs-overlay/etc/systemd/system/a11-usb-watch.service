@@ -1,0 +1,10 @@
+[Unit]
+Description=Recover the USB network link when it drops
+After=usb-gadget-net.service
+
+[Service]
+ExecStart=/usr/local/bin/a11-usb-watch
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

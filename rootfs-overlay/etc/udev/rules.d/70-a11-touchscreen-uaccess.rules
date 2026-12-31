@@ -1,0 +1,4 @@
+# a11-gestures reads the touchscreen to spot double taps on Phosh's lock and
+# home screens. Let the user at the screen read it (logind's "uaccess" ACL),
+# the touchscreen only: keys and buttons stay root/input only.
+SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_TOUCHSCREEN}=="1", TAG+="uaccess"

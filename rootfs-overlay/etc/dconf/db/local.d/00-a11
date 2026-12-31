@@ -1,0 +1,10 @@
+# Defaults for the A11 (Phosh). Users can still change them.
+
+[org/gnome/settings-daemon/plugins/power]
+# Suspend/resume is untested on this kernel: never suspend on idle.
+sleep-inactive-battery-type='nothing'
+sleep-inactive-ac-type='nothing'
+
+[org/gnome/desktop/a11y/applications]
+# Touch-only phone: show the on-screen keyboard.
+screen-keyboard-enabled=true

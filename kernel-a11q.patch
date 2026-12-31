@@ -1,0 +1,5676 @@
+From 0969a06855f8d1813377d10afdc5585a37324e67 Mon Sep 17 00:00:00 2001
+From: a11-port <a11-port@localhost>
+Date: Mon, 7 Dec 2026 16:23:35 +0500
+Subject: [PATCH 01/27] arm64: dts: qcom: add Samsung Galaxy A11 (a11q)
+ first-boot DT and config
+
+---
+ arch/arm64/boot/dts/qcom/Makefile             |   1 +
+ .../boot/dts/qcom/sdm450-samsung-a11q.dts     | 275 ++++++++++++++++++
+ arch/arm64/configs/a11q.config                |  49 ++++
+ 3 files changed, 325 insertions(+)
+ create mode 100644 arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
+ create mode 100644 arch/arm64/configs/a11q.config
+
+diff --git a/arch/arm64/boot/dts/qcom/Makefile b/arch/arm64/boot/dts/qcom/Makefile
+index 1767b9646..e6e5ea9a3 100644
+--- a/arch/arm64/boot/dts/qcom/Makefile
++++ b/arch/arm64/boot/dts/qcom/Makefile
+@@ -303,6 +303,7 @@ dtb-$(CONFIG_ARCH_QCOM)	+= sda660-inforce-ifc6560.dtb
+ dtb-$(CONFIG_ARCH_QCOM)	+= sdm450-lenovo-tbx605f.dtb
+ dtb-$(CONFIG_ARCH_QCOM)	+= sdm450-motorola-ali.dtb
+ dtb-$(CONFIG_ARCH_QCOM)	+= sdm450-samsung-a6plte-r4.dtb
++dtb-$(CONFIG_ARCH_QCOM)	+= sdm450-samsung-a11q.dtb
+ dtb-$(CONFIG_ARCH_QCOM)	+= sdm450-xiaomi-rosy.dtb
+ dtb-$(CONFIG_ARCH_QCOM)	+= sdm630-sony-xperia-ganges-kirin.dtb
+ dtb-$(CONFIG_ARCH_QCOM)	+= sdm630-sony-xperia-nile-discovery.dtb
+diff --git a/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts b/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
+new file mode 100644
+index 000000000..f00f497b9
+--- /dev/null
++++ b/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
+@@ -0,0 +1,275 @@
++// SPDX-License-Identifier: BSD-3-Clause
++/*
++ * Samsung Galaxy A11 (SM-A115F, a11q): SDM450 + PM8953 + PMI632.
++ * First-boot bring-up: eMMC, USB peripheral (networking), keys, simplefb.
++ * Values taken from stock A115FXXU3CVI3 dtb (idx 1) + dtbo (idx 8, MP1).
++ */
++
++/dts-v1/;
++
++#include "sdm450.dtsi"
++#include "pm8953.dtsi"
++#include "pmi632.dtsi"
++
++/ {
++	model = "Samsung Galaxy A11 (SM-A115F)";
++	compatible = "samsung,a11q", "qcom,sdm450";
++	chassis-type = "handset";
++	qcom,msm-id = <338 0>;
++	qcom,board-id = <11 0xf6>;
++
++	aliases {
++		mmc0 = &sdhc_1;
++		serial0 = &uart_0;
++	};
++
++	chosen {
++		#address-cells = <2>;
++		#size-cells = <2>;
++		ranges;
++
++		stdout-path = "framebuffer0";
++
++		/* Set up by the stock bootloader (continuous splash). */
++		framebuffer0: framebuffer@90001000 {
++			compatible = "simple-framebuffer";
++			reg = <0 0x90001000 0 (1560 * 720 * 3)>;
++			width = <720>;
++			height = <1560>;
++			stride = <(720 * 3)>;
++			format = "r8g8b8";
++			power-domains = <&gcc MDSS_GDSC>;
++			clocks = <&gcc GCC_MDSS_AHB_CLK>,
++				 <&gcc GCC_MDSS_AXI_CLK>,
++				 <&gcc GCC_MDSS_VSYNC_CLK>,
++				 <&gcc GCC_MDSS_MDP_CLK>,
++				 <&gcc GCC_MDSS_BYTE0_CLK>,
++				 <&gcc GCC_MDSS_PCLK0_CLK>,
++				 <&gcc GCC_MDSS_ESC0_CLK>;
++		};
++	};
++
++	gpio-keys {
++		compatible = "gpio-keys";
++		pinctrl-0 = <&gpio_key_default>;
++		pinctrl-names = "default";
++
++		key-volume-up {
++			label = "Volume Up";
++			gpios = <&tlmm 85 GPIO_ACTIVE_LOW>;
++			linux,code = <KEY_VOLUMEUP>;
++			debounce-interval = <15>;
++		};
++	};
++
++	reserved-memory {
++		/* Secure app region reported by the bootloader (TZ apps). */
++		tz_apps_mem: tz-apps@84a00000 {
++			reg = <0x0 0x84a00000 0x0 0x1100000>;
++			no-map;
++		};
++
++		/* Samsung LK region, includes the TZ app log buffer at 0x8f875000. */
++		sec_lk_mem: sec-lk@8f600000 {
++			reg = <0x0 0x8f600000 0x0 0x300000>;
++			no-map;
++		};
++	};
++
++	vph_pwr: vph-pwr-regulator {
++		compatible = "regulator-fixed";
++		regulator-name = "vph_pwr";
++		regulator-min-microvolt = <3700000>;
++		regulator-max-microvolt = <3700000>;
++		regulator-always-on;
++		regulator-boot-on;
++	};
++};
++
++&hsusb_phy {
++	vdd-supply = <&pm8953_l3>;
++	vdda-pll-supply = <&pm8953_l7>;
++	vdda-phy-dpdm-supply = <&pm8953_l13>;
++	status = "okay";
++};
++
++&pm8953_resin {
++	linux,code = <KEY_VOLUMEDOWN>;
++	status = "okay";
++};
++
++&pmi632_typec {
++	status = "okay";
++
++	connector {
++		compatible = "usb-c-connector";
++
++		power-role = "dual";
++		data-role = "dual";
++		self-powered;
++
++		typec-power-opmode = "default";
++		pd-disable;
++
++		port {
++			pmi632_hs_in: endpoint {
++				remote-endpoint = <&usb_dwc3_hs>;
++			};
++		};
++	};
++};
++
++&pmi632_vbus {
++	regulator-min-microamp = <500000>;
++	regulator-max-microamp = <1000000>;
++	status = "okay";
++};
++
++&rpm_requests {
++	regulators {
++		compatible = "qcom,rpm-pm8953-regulators";
++
++		vdd_s1-supply = <&vph_pwr>;
++		vdd_s2-supply = <&vph_pwr>;
++		vdd_s3-supply = <&vph_pwr>;
++		vdd_s4-supply = <&vph_pwr>;
++		vdd_s5-supply = <&vph_pwr>;
++		vdd_s6-supply = <&vph_pwr>;
++		vdd_s7-supply = <&vph_pwr>;
++		vdd_l1-supply = <&pm8953_s3>;
++		vdd_l2_l3-supply = <&pm8953_s3>;
++		vdd_l4_l5_l6_l7_l16_l19-supply = <&pm8953_s4>;
++		vdd_l8_l11_l12_l13_l14_l15-supply = <&vph_pwr>;
++		vdd_l9_l10_l17_l18_l22-supply = <&vph_pwr>;
++		vdd_l23-supply = <&pm8953_s3>;
++
++		pm8953_s1: s1 {
++			regulator-min-microvolt = <864000>;
++			regulator-max-microvolt = <1152000>;
++		};
++
++		pm8953_s3: s3 {
++			regulator-min-microvolt = <1225000>;
++			regulator-max-microvolt = <1225000>;
++		};
++
++		pm8953_s4: s4 {
++			regulator-min-microvolt = <1900000>;
++			regulator-max-microvolt = <2050000>;
++		};
++
++		pm8953_l1: l1 {
++			regulator-min-microvolt = <1000000>;
++			regulator-max-microvolt = <1100000>;
++		};
++
++		pm8953_l2: l2 {
++			regulator-min-microvolt = <975000>;
++			regulator-max-microvolt = <1225000>;
++		};
++
++		pm8953_l3: l3 {
++			regulator-min-microvolt = <925000>;
++			regulator-max-microvolt = <925000>;
++			regulator-allow-set-load;
++		};
++
++		pm8953_l5: l5 {
++			regulator-min-microvolt = <1800000>;
++			regulator-max-microvolt = <1800000>;
++		};
++
++		pm8953_l6: l6 {
++			regulator-min-microvolt = <1800000>;
++			regulator-max-microvolt = <1800000>;
++			regulator-always-on;
++		};
++
++		pm8953_l7: l7 {
++			regulator-min-microvolt = <1800000>;
++			regulator-max-microvolt = <1900000>;
++		};
++
++		pm8953_l8: l8 {
++			regulator-min-microvolt = <2900000>;
++			regulator-max-microvolt = <2900000>;
++		};
++
++		pm8953_l9: l9 {
++			regulator-min-microvolt = <3000000>;
++			regulator-max-microvolt = <3300000>;
++		};
++
++		pm8953_l10: l10 {
++			regulator-min-microvolt = <3300000>;
++			regulator-max-microvolt = <3300000>;
++		};
++
++		pm8953_l11: l11 {
++			regulator-min-microvolt = <2950000>;
++			regulator-max-microvolt = <2950000>;
++		};
++
++		pm8953_l12: l12 {
++			regulator-min-microvolt = <1800000>;
++			regulator-max-microvolt = <2950000>;
++		};
++
++		pm8953_l13: l13 {
++			regulator-min-microvolt = <3125000>;
++			regulator-max-microvolt = <3125000>;
++		};
++
++		pm8953_l16: l16 {
++			regulator-min-microvolt = <1800000>;
++			regulator-max-microvolt = <1800000>;
++		};
++
++		pm8953_l17: l17 {
++			regulator-min-microvolt = <2850000>;
++			regulator-max-microvolt = <2850000>;
++		};
++
++		pm8953_l19: l19 {
++			regulator-min-microvolt = <1200000>;
++			regulator-max-microvolt = <1350000>;
++		};
++
++		pm8953_l22: l22 {
++			regulator-min-microvolt = <2800000>;
++			regulator-max-microvolt = <2850000>;
++		};
++
++		pm8953_l23: l23 {
++			regulator-min-microvolt = <975000>;
++			regulator-max-microvolt = <1225000>;
++		};
++	};
++};
++
++&sdhc_1 {
++	vmmc-supply = <&pm8953_l8>;
++	vqmmc-supply = <&pm8953_l5>;
++	status = "okay";
++};
++
++&tlmm {
++	gpio_key_default: gpio-key-default-state {
++		pins = "gpio85";
++		function = "gpio";
++		drive-strength = <2>;
++		bias-pull-up;
++	};
++};
++
++&uart_0 {
++	status = "okay";
++};
++
++&usb3 {
++	status = "okay";
++};
++
++&usb_dwc3_hs {
++	remote-endpoint = <&pmi632_hs_in>;
++};
+diff --git a/arch/arm64/configs/a11q.config b/arch/arm64/configs/a11q.config
+new file mode 100644
+index 000000000..491697167
+--- /dev/null
++++ b/arch/arm64/configs/a11q.config
+@@ -0,0 +1,49 @@
++# Galaxy A11 first boot: everything needed to reach userspace without an initramfs
++CONFIG_LOCALVERSION="-a11q"
++CONFIG_MMC=y
++CONFIG_MMC_BLOCK=y
++CONFIG_MMC_SDHCI=y
++CONFIG_MMC_SDHCI_PLTFM=y
++CONFIG_MMC_SDHCI_MSM=y
++CONFIG_EXT4_FS=y
++CONFIG_VFAT_FS=y
++CONFIG_DEVTMPFS=y
++CONFIG_DEVTMPFS_MOUNT=y
++CONFIG_REGULATOR_QCOM_SMD_RPM=y
++CONFIG_QCOM_SMD_RPM=y
++CONFIG_RPMSG_QCOM_SMD=y
++CONFIG_PINCTRL_QCOM_SPMI_PMIC=y
++CONFIG_SPMI_MSM_PMIC_ARB=y
++CONFIG_MFD_SPMI_PMIC=y
++CONFIG_INPUT_PM8941_PWRKEY=y
++CONFIG_KEYBOARD_GPIO=y
++CONFIG_FB=y
++CONFIG_FB_SIMPLE=y
++CONFIG_SYSFB_SIMPLEFB=y
++CONFIG_DRM_SIMPLEDRM=y
++CONFIG_FRAMEBUFFER_CONSOLE=y
++CONFIG_USB=y
++CONFIG_USB_DWC3=y
++CONFIG_USB_DWC3_DUAL_ROLE=y
++CONFIG_USB_DWC3_QCOM=y
++CONFIG_USB_ROLE_SWITCH=y
++CONFIG_TYPEC=y
++CONFIG_TYPEC_QCOM_PMIC=y
++CONFIG_PHY_QCOM_USB_HS=y
++CONFIG_USB_GADGET=y
++CONFIG_USB_LIBCOMPOSITE=y
++CONFIG_USB_CONFIGFS=y
++CONFIG_USB_CONFIGFS_NCM=y
++CONFIG_USB_CONFIGFS_ECM=y
++CONFIG_USB_CONFIGFS_RNDIS=y
++CONFIG_USB_CONFIGFS_ACM=y
++CONFIG_CONFIGFS_FS=y
++CONFIG_PSTORE=y
++CONFIG_PSTORE_RAM=y
++CONFIG_PSTORE_CONSOLE=y
++CONFIG_IKCONFIG=y
++CONFIG_IKCONFIG_PROC=y
++CONFIG_DRM=y
++CONFIG_DRM_SIMPLEDRM=y
++CONFIG_DRM_FBDEV_EMULATION=y
++CONFIG_FRAMEBUFFER_CONSOLE=y
+-- 
+2.47.3
+
+
+From f7d4c3b4c642015a3cade03e3d1cc3a5f75e4ee7 Mon Sep 17 00:00:00 2001
+From: a11-port <a11-port@localhost>
+Date: Mon, 7 Dec 2026 19:54:47 +0500
+Subject: [PATCH 02/27] arm64: dts: qcom: sdm450-samsung-a11q: boot under the
+ stock Samsung bootloader
+
+- __symbols__ (dtc -@) so the bootloader can apply the dtbo overlay
+- drop board-id, keep msm-id/pmic-id like the stock DTBs
+- disable apcscc: reprogramming the CPU PLLs resets the phone
+- gpio-reserved-ranges for TrustZone-owned QUP pins (12-15, 97-99, 135-138)
+- s3/s4 voltage ranges valid for the hfsmps regulator type
+- watchdog, sec_debug and ramoops nodes
+- forced built-in cmdline: the bootloader appends root=/dev/mmcblk0p0
+- a11dbg: framebuffer checkpoints and bring-up console (debug, to be removed)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../boot/dts/qcom/sdm450-samsung-a11q.dts     |  53 +++-
+ arch/arm64/configs/a11q.config                |   9 +
+ arch/arm64/kernel/Makefile                    |   1 +
+ arch/arm64/kernel/a11dbg.c                    | 266 ++++++++++++++++++
+ arch/arm64/kernel/head.S                      |  15 +
+ arch/arm64/kernel/setup.c                     |   3 +
+ drivers/base/dd.c                             |  15 +
+ include/linux/a11dbg.h                        |   7 +
+ init/main.c                                   |   7 +
+ 9 files changed, 371 insertions(+), 5 deletions(-)
+ create mode 100644 arch/arm64/kernel/a11dbg.c
+ create mode 100644 include/linux/a11dbg.h
+
+diff --git a/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts b/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
+index f00f497b9..2a3b16a13 100644
+--- a/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
++++ b/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
+@@ -16,7 +16,7 @@ / {
+ 	compatible = "samsung,a11q", "qcom,sdm450";
+ 	chassis-type = "handset";
+ 	qcom,msm-id = <338 0>;
+-	qcom,board-id = <11 0xf6>;
++	qcom,pmic-id = <0x10016 0x25 0x0 0x0>;
+ 
+ 	aliases {
+ 		mmc0 = &sdhc_1;
+@@ -65,7 +65,7 @@ key-volume-up {
+ 	reserved-memory {
+ 		/* Secure app region reported by the bootloader (TZ apps). */
+ 		tz_apps_mem: tz-apps@84a00000 {
+-			reg = <0x0 0x84a00000 0x0 0x1100000>;
++			reg = <0x0 0x84a00000 0x0 0x1100000>; /* rest of 0x1900000 is qseecom in msm8953.dtsi */
+ 			no-map;
+ 		};
+ 
+@@ -74,6 +74,22 @@ sec_lk_mem: sec-lk@8f600000 {
+ 			reg = <0x0 0x8f600000 0x0 0x300000>;
+ 			no-map;
+ 		};
++
++		/* Samsung sec_debug and platform log buffers (stock: no-map). */
++		sec_debug_mem: sec-debug@9f000000 {
++			reg = <0x0 0x9f000000 0x0 0xb00000>;
++			no-map;
++		};
++
++		/* Stock ramoops location; survives a warm reset. */
++		ramoops@9fb00000 {
++			compatible = "ramoops";
++			reg = <0x0 0x9fb00000 0x0 0x100000>;
++			record-size = <0x40000>;
++			console-size = <0x80000>;
++			pmsg-size = <0x20000>;
++			no-map;
++		};
+ 	};
+ 
+ 	vph_pwr: vph-pwr-regulator {
+@@ -149,13 +165,15 @@ pm8953_s1: s1 {
+ 		};
+ 
+ 		pm8953_s3: s3 {
+-			regulator-min-microvolt = <1225000>;
+-			regulator-max-microvolt = <1225000>;
++			/* hfsmps steps are 8 mV from 320 mV: stock 1.225 V is not representable */
++			regulator-min-microvolt = <984000>;
++			regulator-max-microvolt = <1240000>;
+ 		};
+ 
+ 		pm8953_s4: s4 {
++			/* hfsmps maximum is 2.04 V */
+ 			regulator-min-microvolt = <1900000>;
+-			regulator-max-microvolt = <2050000>;
++			regulator-max-microvolt = <2040000>;
+ 		};
+ 
+ 		pm8953_l1: l1 {
+@@ -254,6 +272,12 @@ &sdhc_1 {
+ };
+ 
+ &tlmm {
++	/*
++	 * Pins of the QUP buses that Samsung TrustZone keeps (fingerprint SPI and friends;
++	 * absent from the stock DT). Touching them aborts and resets the phone.
++	 */
++	gpio-reserved-ranges = <12 4>, <97 3>, <135 4>;
++
+ 	gpio_key_default: gpio-key-default-state {
+ 		pins = "gpio85";
+ 		function = "gpio";
+@@ -273,3 +297,22 @@ &usb3 {
+ &usb_dwc3_hs {
+ 	remote-endpoint = <&pmi632_hs_in>;
+ };
++
++/* The Samsung bootloader leaves the APSS watchdog running (18 s bark): pet it from early boot. */
++&soc {
++	watchdog@b017000 {
++		compatible = "qcom,apss-wdt-msm8953", "qcom,kpss-wdt";
++		reg = <0x0b017000 0x1000>;
++		interrupts = <GIC_SPI 3 IRQ_TYPE_EDGE_RISING>;
++		clocks = <&sleep_clk>;
++	};
++};
++
++/*
++ * Probing the CPU clock controller reprograms the CPU/CCI PLLs the cores are running on
++ * and resets the phone under the Samsung bootloader. Leave CPU clocks as the bootloader
++ * set them until cpufreq is brought up properly.
++ */
++&apcscc {
++	status = "disabled";
++};
+diff --git a/arch/arm64/configs/a11q.config b/arch/arm64/configs/a11q.config
+index 491697167..2bc490ef1 100644
+--- a/arch/arm64/configs/a11q.config
++++ b/arch/arm64/configs/a11q.config
+@@ -47,3 +47,12 @@ CONFIG_DRM=y
+ CONFIG_DRM_SIMPLEDRM=y
+ CONFIG_DRM_FBDEV_EMULATION=y
+ CONFIG_FRAMEBUFFER_CONSOLE=y
++CONFIG_QCOM_WDT=y
++CONFIG_WATCHDOG_HANDLE_BOOT_ENABLED=y
++CONFIG_LOCALVERSION_AUTO=n
++CONFIG_PSTORE_RAM=y
++CONFIG_PSTORE_CONSOLE=y
++CONFIG_PSTORE_PMSG=y
++CONFIG_PANIC_TIMEOUT=0
++CONFIG_CMDLINE="console=tty0 root=PARTLABEL=userdata rootfstype=ext4 rootwait rw loglevel=7 ignore_loglevel clk_ignore_unused pd_ignore_unused initcall_blacklist=simpledrm_platform_driver_init"
++CONFIG_CMDLINE_FORCE=y
+diff --git a/arch/arm64/kernel/Makefile b/arch/arm64/kernel/Makefile
+index 74b76bb70..7216916a9 100644
+--- a/arch/arm64/kernel/Makefile
++++ b/arch/arm64/kernel/Makefile
+@@ -70,6 +70,7 @@ obj-$(CONFIG_ARM_SDE_INTERFACE)		+= sdei.o
+ obj-$(CONFIG_ARM64_PTR_AUTH)		+= pointer_auth.o
+ obj-$(CONFIG_ARM64_MPAM)		+= mpam.o
+ obj-$(CONFIG_ARM64_MTE)			+= mte.o
++obj-y			+= a11dbg.o
+ obj-y					+= vdso-wrap.o
+ obj-$(CONFIG_COMPAT_VDSO)		+= vdso32-wrap.o
+ 
+diff --git a/arch/arm64/kernel/a11dbg.c b/arch/arm64/kernel/a11dbg.c
+new file mode 100644
+index 000000000..f7dd5a542
+--- /dev/null
++++ b/arch/arm64/kernel/a11dbg.c
+@@ -0,0 +1,266 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * Galaxy A11 bring-up aid: with no UART, mark boot progress by painting band k
++ * (rows k*195 .. k*195+194) of the bootloader-initialised framebuffer white,
++ * then pause 1.5 s so the step is visible before any reset.
++ */
++#include <linux/io.h>
++#include <linux/slab.h>
++#include <linux/a11dbg.h>
++#include <asm/early_ioremap.h>
++#include <asm/arch_timer.h>
++
++#define A11_FB		0x90001000UL
++#define A11_STRIDE	2160
++#define A11_BAND_ROWS	195
++
++static bool a11_fb_console_up;
++
++void __ref a11dbg_band(int k)
++{
++	phys_addr_t start;
++
++	if (a11_fb_console_up) {
++		pr_info("a11dbg: checkpoint %d\n", k);
++		return;
++	}
++	start = A11_FB + (phys_addr_t)k * A11_BAND_ROWS * A11_STRIDE;
++	size_t len = A11_BAND_ROWS * A11_STRIDE, off, i;
++	u64 t;
++
++	for (off = 0; off < len; off += SZ_64K) {
++		size_t n = min_t(size_t, SZ_64K, len - off);
++		bool late = slab_is_available();
++		void __iomem *p = late ? ioremap_wc(start + off, n) : early_ioremap(start + off, n);
++
++		if (!p)
++			return;
++		for (i = 0; i + 8 <= n; i += 8)
++			writeq_relaxed(~0ULL, p + i);
++		wmb();
++		if (late)
++			iounmap(p);
++		else
++			early_iounmap(p, n);
++	}
++	t = __arch_counter_get_cntvct();
++	while (__arch_counter_get_cntvct() - t < 28800000ULL)	/* 1.5 s at 19.2 MHz */
++		cpu_relax();
++}
++
++/*
++ * Minimal framebuffer console for bring-up: draws printk output (8x16 font at 2x)
++ * onto the bootloader framebuffer. Lines wrap from the bottom back to the top;
++ * the line after the cursor is cleared and a marker shows where the newest line is.
++ * Each line pauses ~40 ms so a phone video can capture the last screen before a reset.
++ */
++#include <linux/console.h>
++#include <linux/font.h>
++
++#define A11_W		720
++#define A11_H		1560
++#define A11_SCALE	2
++#define A11_CW		(8 * A11_SCALE)
++#define A11_CH		(16 * A11_SCALE)
++#define A11_COLS	(A11_W / A11_CW)
++#define A11_ROWS	(A11_H / A11_CH)
++
++static void __iomem *a11_fb;
++static int a11_col, a11_row;
++
++static void a11_fill_rows(int y0, int y1, u8 v)
++{
++	int y, x;
++
++	for (y = y0; y < y1 && y < A11_H; y++)
++		for (x = 0; x < A11_STRIDE; x += 8)
++			writeq_relaxed(v ? ~0ULL : 0ULL, a11_fb + y * A11_STRIDE + x);
++}
++
++static void a11_glyph(int col, int row, unsigned char c)
++{
++	const unsigned char *g = font_data_buf(font_vga_8x16.data) + c * 16;
++	int gy, gx, sy, sx;
++
++	for (gy = 0; gy < 16; gy++)
++		for (sy = 0; sy < A11_SCALE; sy++) {
++			void __iomem *line = a11_fb + (row * A11_CH + gy * A11_SCALE + sy) * A11_STRIDE
++					     + col * A11_CW * 3;
++			for (gx = 0; gx < 8; gx++) {
++				u8 v = (g[gy] & (0x80 >> gx)) ? 0xff : 0x00;
++				for (sx = 0; sx < A11_SCALE; sx++) {
++					void __iomem *p = line + (gx * A11_SCALE + sx) * 3;
++					writeb_relaxed(v, p);
++					writeb_relaxed(v, p + 1);
++					writeb_relaxed(v, p + 2);
++				}
++			}
++		}
++}
++
++static void a11_newline(void)
++{
++	u64 t;
++
++	a11_col = 0;
++	a11_row = (a11_row + 1) % A11_ROWS;
++	/* clear the new line and the one after it (gap = where the log wraps) */
++	a11_fill_rows(a11_row * A11_CH, (a11_row + 1) * A11_CH, 0);
++	a11_fill_rows(((a11_row + 1) % A11_ROWS) * A11_CH, ((a11_row + 1) % A11_ROWS) * A11_CH + 4, 0xff);
++	wmb();
++	(void)t;
++}
++
++static bool a11_frozen;
++
++static void a11con_write(struct console *con, const char *s, unsigned int n)
++{
++	if (a11_frozen)
++		return;
++	while (n--) {
++		unsigned char c = *s++;
++
++		if (c == '\n') {
++			a11_newline();
++			continue;
++		}
++		if (a11_col >= A11_COLS)
++			a11_newline();
++		a11_glyph(a11_col++, a11_row, c);
++	}
++	wmb();
++}
++
++static struct console a11con = {
++	.name	= "a11fb",
++	.write	= a11con_write,
++	.flags	= CON_PRINTBUFFER | CON_ENABLED | CON_ANYTIME,
++	.index	= -1,
++};
++
++void a11dbg_console_init(void)
++{
++	a11_fb = ioremap_wc(A11_FB, A11_STRIDE * A11_H);
++	if (!a11_fb)
++		return;
++	a11_fill_rows(0, A11_H, 0);
++	a11_row = 0;
++	register_console(&a11con);
++	a11_fb_console_up = true;
++}
++
++/*
++ * About 45 s after init starts, clear the screen and print only what matters: devices still
++ * waiting to probe (with reasons) and DT devices that never got a driver. Then freeze the
++ * console so the result can be photographed.
++ */
++#include <linux/kthread.h>
++#include <linux/delay.h>
++#include <linux/platform_device.h>
++#include <linux/of.h>
++
++void a11_dump_deferred(void);
++
++static int a11_unbound(struct device *dev, void *data)
++{
++	if (!dev->driver && dev->of_node && of_get_property(dev->of_node, "compatible", NULL) &&
++	    of_device_is_available(dev->of_node))
++		pr_info("NODRV %s\n", dev_name(dev));
++	return 0;
++}
++
++#include <linux/blkdev.h>
++#include <linux/root_dev.h>
++#include <linux/device/driver.h>
++#include <linux/part_stat.h>
++#include <linux/sched/signal.h>
++#include <linux/pid_namespace.h>
++#include <linux/kmsg_dump.h>
++
++static void a11_puts(const char *str)
++{
++	a11con_write(NULL, str, strlen(str));
++}
++
++static int a11_blk(struct device *dev, void *data)
++{
++	struct block_device *bdev = dev_to_bdev(dev);
++	char line[128];
++
++	if (strcmp(dev_name(dev), "mmcblk0p78") && strcmp(dev_name(dev), "mmcblk0p1") &&
++	    strcmp(dev_name(dev), "mmcblk0"))
++		return 0;
++	snprintf(line, sizeof(line), "BLK %s label \"%s\"\n", dev_name(dev),
++		 bdev->bd_meta_info ? (char *)bdev->bd_meta_info->volname : "(none)");
++	a11_puts(line);
++	return 0;
++}
++
++#include <linux/stacktrace.h>
++#include <linux/sched/debug.h>
++
++static void a11_task_stack(struct task_struct *t)
++{
++	unsigned long entries[10];
++	unsigned int n, i;
++	char line[160];
++
++	snprintf(line, sizeof(line), "TASK %s pid %d state %c\n", t->comm, t->pid, task_state_to_char(t));
++	a11_puts(line);
++	n = stack_trace_save_tsk(t, entries, ARRAY_SIZE(entries), 0);
++	for (i = 0; i < n; i++) {
++		snprintf(line, sizeof(line), " %pS\n", (void *)entries[i]);
++		a11_puts(line);
++	}
++}
++
++static int __ref a11_summary_thread(void *unused)
++{
++	static char tail[700];
++	struct kmsg_dump_iter iter;
++	struct task_struct *g, *t;
++	size_t len = 0;
++
++	msleep(60000);
++	pr_flush(2000, true);
++	a11_frozen = true;		/* stop live output; draw the summary directly */
++	kmsg_dump_rewind(&iter);
++	kmsg_dump_get_buffer(&iter, false, tail, sizeof(tail) - 1, &len);
++	tail[len] = 0;
++
++	a11_fill_rows(0, A11_H, 0);
++	a11_row = 0;
++	a11_col = 0;
++	a11_frozen = false;
++	a11_puts("==== A11 SUMMARY 4 ====\n");
++	{
++		char line[160];
++
++		snprintf(line, sizeof(line), "probe_done %d  ROOT_DEV %u:%u\n", system_state < SYSTEM_RUNNING ? (int)driver_probe_done() : -1,
++			 MAJOR(ROOT_DEV), MINOR(ROOT_DEV));
++		a11_puts(line);
++		class_for_each_device(&block_class, NULL, NULL, a11_blk);
++	}
++	rcu_read_lock();
++	for_each_process_thread(g, t) {
++		unsigned int st = READ_ONCE(t->__state);
++
++		if (t->pid == 1 ||
++		    ((st & TASK_UNINTERRUPTIBLE) && !(st & TASK_NOLOAD)))
++			a11_task_stack(t);
++	}
++	rcu_read_unlock();
++	a11_puts("---- log tail ----\n");
++	a11_puts(tail);
++	a11_puts("\n==== END ====\n");
++	a11_frozen = true;
++	return 0;
++}
++
++static int __init a11_summary_init(void)
++{
++	if (a11_fb_console_up)
++		kthread_run(a11_summary_thread, NULL, "a11sum");
++	return 0;
++}
++late_initcall_sync(a11_summary_init);
+diff --git a/arch/arm64/kernel/head.S b/arch/arm64/kernel/head.S
+index 87a822e5c..87d424c67 100644
+--- a/arch/arm64/kernel/head.S
++++ b/arch/arm64/kernel/head.S
+@@ -83,6 +83,21 @@
+ 	 *  x21        primary_entry() .. start_kernel()        FDT pointer passed at boot in x0
+ 	 */
+ SYM_CODE_START(primary_entry)
++	/* A11 bring-up: band 0 of the bootloader framebuffer white, MMU off, then 1.5 s pause */
++	mov_q	x9, 0x90001000
++	mov_q	x10, 195 * 2160
++	add	x10, x9, x10
++	mov	x11, #-1
++0:	str	x11, [x9], #8
++	cmp	x9, x10
++	b.lo	0b
++	dsb	sy
++	mrs	x12, cntvct_el0
++	mov_q	x13, 28800000
++	add	x13, x12, x13
++1:	mrs	x12, cntvct_el0
++	cmp	x12, x13
++	b.lo	1b
+ 	bl	record_mmu_state
+ 	bl	preserve_boot_args
+ 
+diff --git a/arch/arm64/kernel/setup.c b/arch/arm64/kernel/setup.c
+index 23c05dc7a..597b419b4 100644
+--- a/arch/arm64/kernel/setup.c
++++ b/arch/arm64/kernel/setup.c
+@@ -7,6 +7,7 @@
+  */
+ 
+ #include <linux/acpi.h>
++#include <linux/a11dbg.h>
+ #include <linux/export.h>
+ #include <linux/kernel.h>
+ #include <linux/stddef.h>
+@@ -288,6 +289,7 @@ void __init __no_sanitize_address setup_arch(char **cmdline_p)
+ 
+ 	early_fixmap_init();
+ 	early_ioremap_init();
++	a11dbg_band(1);
+ 
+ 	setup_machine_fdt(__fdt_pointer);
+ 
+@@ -375,6 +377,7 @@ void __init __no_sanitize_address setup_arch(char **cmdline_p)
+ 			"This indicates a broken bootloader or old kernel\n",
+ 			boot_args[1], boot_args[2], boot_args[3]);
+ 	}
++	a11dbg_band(2);
+ }
+ 
+ static inline bool cpu_can_disable(unsigned int cpu)
+diff --git a/drivers/base/dd.c b/drivers/base/dd.c
+index 1dc1e3528..f9a152b8c 100644
+--- a/drivers/base/dd.c
++++ b/drivers/base/dd.c
+@@ -658,6 +658,9 @@ static int really_probe(struct device *dev, const struct device_driver *drv)
+ 			   !drv->suppress_bind_attrs;
+ 	int ret, link_ret;
+ 
++	/* A11 bring-up: name each probe before it runs, so a fatal abort shows its culprit. */
++	pr_debug("a11: probing %s (%s)\n", dev_name(dev), drv->name);
++
+ 	if (defer_all_probes) {
+ 		/*
+ 		 * Value of defer_all_probes can be set only by
+@@ -1439,3 +1442,15 @@ void driver_detach(const struct device_driver *drv)
+ 		put_device(dev);
+ 	}
+ }
++
++/* A11 bring-up: list devices still waiting to probe, with the reason, for the screen summary. */
++void a11_dump_deferred(void)
++{
++	struct device_private *p;
++
++	mutex_lock(&deferred_probe_mutex);
++	list_for_each_entry(p, &deferred_probe_pending_list, deferred_probe)
++		pr_info("DEFER %s: %s\n", dev_name(p->device),
++			p->deferred_probe_reason ?: "(no reason)");
++	mutex_unlock(&deferred_probe_mutex);
++}
+diff --git a/include/linux/a11dbg.h b/include/linux/a11dbg.h
+new file mode 100644
+index 000000000..de0bb148e
+--- /dev/null
++++ b/include/linux/a11dbg.h
+@@ -0,0 +1,7 @@
++/* SPDX-License-Identifier: GPL-2.0 */
++/* Galaxy A11 bring-up: paint white bands on the bootloader framebuffer as boot checkpoints. */
++#ifndef _LINUX_A11DBG_H
++#define _LINUX_A11DBG_H
++void a11dbg_band(int k);
++void a11dbg_console_init(void);
++#endif
+diff --git a/init/main.c b/init/main.c
+index 96f93bb06..5c5f6a57e 100644
+--- a/init/main.c
++++ b/init/main.c
+@@ -13,6 +13,7 @@
+ #define DEBUG		/* Enable initcall_debug */
+ 
+ #include <linux/types.h>
++#include <linux/a11dbg.h>
+ #include <linux/export.h>
+ #include <linux/extable.h>
+ #include <linux/module.h>
+@@ -1077,6 +1078,8 @@ void start_kernel(void)
+ 	sort_main_extable();
+ 	trap_init();
+ 	mm_core_init();
++	a11dbg_band(3);
++	a11dbg_console_init();
+ 	maple_tree_init();
+ 	poking_init();
+ 	ftrace_init();
+@@ -1217,6 +1220,7 @@ void start_kernel(void)
+ 	kcsan_init();
+ 
+ 	/* Do the rest non-__init'ed, we're now alive */
++	a11dbg_band(4);
+ 	rest_init();
+ 
+ 	/*
+@@ -1615,6 +1619,7 @@ static int __ref kernel_init(void *unused)
+ 
+ 	do_sysctl_args();
+ 
++	a11dbg_band(7);
+ 	if (ramdisk_execute_command) {
+ 		ret = run_init_process(ramdisk_execute_command);
+ 		if (!ret)
+@@ -1700,7 +1705,9 @@ static noinline void __init kernel_init_freeable(void)
+ 	padata_init();
+ 	page_alloc_init_late();
+ 
++	a11dbg_band(5);
+ 	do_basic_setup();
++	a11dbg_band(6);
+ 
+ 	kunit_run_all_tests();
+ 
+-- 
+2.47.3
+
+
+From c9fdbffb859cb826c707601ae9d58e9928d1c68a Mon Sep 17 00:00:00 2001
+From: a11 port <a11@localhost>
+Date: Mon, 7 Dec 2026 20:00:45 +0500
+Subject: [PATCH 03/27] arm64: dts: qcom: sdm450-samsung-a11q: enable WCNSS
+ Wi-Fi/BT
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../boot/dts/qcom/sdm450-samsung-a11q.dts     | 19 +++++++++++++++++++
+ 1 file changed, 19 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts b/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
+index 2a3b16a13..29d827a8d 100644
+--- a/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
++++ b/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
+@@ -316,3 +316,22 @@ watchdog@b017000 {
+ &apcscc {
+ 	status = "disabled";
+ };
++
++/* Wi-Fi/BT: Pronto (WCNSS) with an external iris RF chip (2.4 GHz only on this phone). */
++&wcnss {
++	firmware-name = "qcom/msm8953/samsung/a11q/wcnss.mdt";
++	vddpx-supply = <&pm8953_l5>;
++	status = "okay";
++};
++
++&wcnss_ctrl {
++	firmware-name = "qcom/msm8953/samsung/a11q/WCNSS_qcom_wlan_nv.bin";
++};
++
++&wcnss_iris {
++	compatible = "qcom,wcn3620";
++	vddxo-supply = <&pm8953_l7>;
++	vddrfa-supply = <&pm8953_l19>;
++	vddpa-supply = <&pm8953_l9>;
++	vdddig-supply = <&pm8953_l5>;
++};
+-- 
+2.47.3
+
+
+From 40fb8d291de21c7e6d79883ed45238ab56a400c9 Mon Sep 17 00:00:00 2001
+From: a11 port <a11@localhost>
+Date: Mon, 7 Dec 2026 20:33:04 +0500
+Subject: [PATCH 04/27] arm64: configs: a11q: AF_ALG crypto for iwd, Landlock
+ for pacman
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ arch/arm64/configs/a11q.config | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/arch/arm64/configs/a11q.config b/arch/arm64/configs/a11q.config
+index 2bc490ef1..a4100af0c 100644
+--- a/arch/arm64/configs/a11q.config
++++ b/arch/arm64/configs/a11q.config
+@@ -56,3 +56,12 @@ CONFIG_PSTORE_PMSG=y
+ CONFIG_PANIC_TIMEOUT=0
+ CONFIG_CMDLINE="console=tty0 root=PARTLABEL=userdata rootfstype=ext4 rootwait rw loglevel=7 ignore_loglevel clk_ignore_unused pd_ignore_unused initcall_blacklist=simpledrm_platform_driver_init"
+ CONFIG_CMDLINE_FORCE=y
++# iwd needs the AF_ALG userspace crypto API (plus DH keys and PKCS#8 for EAP)
++CONFIG_CRYPTO_USER_API_HASH=m
++CONFIG_CRYPTO_USER_API_SKCIPHER=m
++CONFIG_KEY_DH_OPERATIONS=y
++CONFIG_PKCS8_PRIVATE_KEY_PARSER=m
++CONFIG_CRYPTO_MD4=m
++# pacman 7 sandboxes its downloader with Landlock
++CONFIG_SECURITY=y
++CONFIG_SECURITY_LANDLOCK=y
+-- 
+2.47.3
+
+
+From b50b3205d4490ba909dbe8c2a69e62f252930513 Mon Sep 17 00:00:00 2001
+From: a11 port <a11@localhost>
+Date: Mon, 7 Dec 2026 21:02:23 +0500
+Subject: [PATCH 05/27] drm/panel: add BOE FT8165 panel and enable the A11
+ display
+
+Panel driver generated from the vendor DT with linux-mdss-dsi-panel-driver-generator,
+plus vdd/vddio supplies. DSI0 with 3 lanes; backlight over DCS.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../boot/dts/qcom/sdm450-samsung-a11q.dts     |  42 ++
+ arch/arm64/configs/a11q.config                |   2 +
+ drivers/gpu/drm/panel/Kconfig                 |   9 +
+ drivers/gpu/drm/panel/Makefile                |   1 +
+ drivers/gpu/drm/panel/panel-boe-ft8165.c      | 615 ++++++++++++++++++
+ 5 files changed, 669 insertions(+)
+ create mode 100644 drivers/gpu/drm/panel/panel-boe-ft8165.c
+
+diff --git a/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts b/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
+index 29d827a8d..0680ab56c 100644
+--- a/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
++++ b/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
+@@ -335,3 +335,45 @@ &wcnss_iris {
+ 	vddpa-supply = <&pm8953_l9>;
+ 	vdddig-supply = <&pm8953_l5>;
+ };
++
++/*
++ * Display: BOE FT8165 720x1560 video mode panel on DSI0, 3 lanes, backlight over DCS.
++ * Its +/-5.5 V bias (PMI632 LCDB) has no mainline driver; the bootloader leaves it on.
++ */
++&mdss {
++	status = "okay";
++};
++
++&mdss_dsi0 {
++	vdda-supply = <&pm8953_s3>;
++	status = "okay";
++
++	panel@0 {
++		compatible = "boe,ft8165";
++		reg = <0>;
++
++		reset-gpios = <&tlmm 61 GPIO_ACTIVE_LOW>;
++
++		vdd-supply = <&pm8953_l17>;
++		vddio-supply = <&pm8953_l6>;
++
++		pinctrl-0 = <&mdss_te_default>;
++		pinctrl-names = "default";
++
++		port {
++			panel_in: endpoint {
++				remote-endpoint = <&mdss_dsi0_out>;
++			};
++		};
++	};
++};
++
++&mdss_dsi0_out {
++	data-lanes = <0 1 2>;
++	remote-endpoint = <&panel_in>;
++};
++
++&mdss_dsi0_phy {
++	vcca-supply = <&pm8953_l3>;
++	status = "okay";
++};
+diff --git a/arch/arm64/configs/a11q.config b/arch/arm64/configs/a11q.config
+index a4100af0c..3e52db444 100644
+--- a/arch/arm64/configs/a11q.config
++++ b/arch/arm64/configs/a11q.config
+@@ -65,3 +65,5 @@ CONFIG_CRYPTO_MD4=m
+ # pacman 7 sandboxes its downloader with Landlock
+ CONFIG_SECURITY=y
+ CONFIG_SECURITY_LANDLOCK=y
++# Display: MDSS/DSI with the BOE FT8165 panel
++CONFIG_DRM_PANEL_BOE_FT8165=m
+diff --git a/drivers/gpu/drm/panel/Kconfig b/drivers/gpu/drm/panel/Kconfig
+index 8677547f7..e2988df64 100644
+--- a/drivers/gpu/drm/panel/Kconfig
++++ b/drivers/gpu/drm/panel/Kconfig
+@@ -105,6 +105,15 @@ config DRM_PANEL_BOE_TV101WUM_LL2
+ 	  Say Y here if you want to support for BOE TV101WUM-LL2
+ 	  WUXGA PANEL DSI Video Mode panel
+ 
++config DRM_PANEL_BOE_FT8165
++	tristate "BOE FT8165 panel driver"
++	depends on OF
++	depends on DRM_MIPI_DSI
++	depends on BACKLIGHT_CLASS_DEVICE
++	help
++	  Say Y here if you want to enable support for the BOE FT8165
++	  720x1560 video mode panel found in the Samsung Galaxy A11 (SM-A115F).
++
+ config DRM_PANEL_EBBG_FT8719
+ 	tristate "EBBG FT8719 panel driver"
+ 	depends on OF
+diff --git a/drivers/gpu/drm/panel/Makefile b/drivers/gpu/drm/panel/Makefile
+index c4c7cde2f..29a15525a 100644
+--- a/drivers/gpu/drm/panel/Makefile
++++ b/drivers/gpu/drm/panel/Makefile
+@@ -13,6 +13,7 @@ obj-$(CONFIG_DRM_PANEL_DSI_CM) += panel-dsi-cm.o
+ obj-$(CONFIG_DRM_PANEL_LVDS) += panel-lvds.o
+ obj-$(CONFIG_DRM_PANEL_SIMPLE) += panel-simple.o
+ obj-$(CONFIG_DRM_PANEL_EDP) += panel-edp.o
++obj-$(CONFIG_DRM_PANEL_BOE_FT8165) += panel-boe-ft8165.o
+ obj-$(CONFIG_DRM_PANEL_EBBG_FT8719) += panel-ebbg-ft8719.o
+ obj-$(CONFIG_DRM_PANEL_ELIDA_KD35T133) += panel-elida-kd35t133.o
+ obj-$(CONFIG_DRM_PANEL_FEIXIN_K101_IM2BA02) += panel-feixin-k101-im2ba02.o
+diff --git a/drivers/gpu/drm/panel/panel-boe-ft8165.c b/drivers/gpu/drm/panel/panel-boe-ft8165.c
+new file mode 100644
+index 000000000..763cf249a
+--- /dev/null
++++ b/drivers/gpu/drm/panel/panel-boe-ft8165.c
+@@ -0,0 +1,615 @@
++// SPDX-License-Identifier: GPL-2.0-only
++// Panel of the Samsung Galaxy A11 (SM-A115F), BOE FT8165 720x1560 video mode
++// Generated with linux-mdss-dsi-panel-driver-generator from vendor device tree:
++//   Copyright (c) 2013, The Linux Foundation. All rights reserved.
++
++#include <linux/backlight.h>
++#include <linux/delay.h>
++#include <linux/mod_devicetable.h>
++#include <linux/of.h>
++#include <linux/gpio/consumer.h>
++#include <linux/module.h>
++#include <linux/regulator/consumer.h>
++
++#include <drm/drm_mipi_dsi.h>
++#include <drm/drm_modes.h>
++#include <drm/drm_panel.h>
++#include <drm/drm_probe_helper.h>
++
++struct boe_ft8165 {
++	struct drm_panel panel;
++	struct mipi_dsi_device *dsi;
++	struct gpio_desc *reset_gpio;
++	struct regulator_bulk_data supplies[2];
++};
++
++static inline struct boe_ft8165 *to_boe_ft8165(struct drm_panel *panel)
++{
++	return container_of_const(panel, struct boe_ft8165, panel);
++}
++
++static void boe_ft8165_reset(struct boe_ft8165 *ctx)
++{
++	gpiod_set_value_cansleep(ctx->reset_gpio, 0);
++	usleep_range(5000, 6000);
++	gpiod_set_value_cansleep(ctx->reset_gpio, 1);
++	usleep_range(1000, 2000);
++	gpiod_set_value_cansleep(ctx->reset_gpio, 0);
++	usleep_range(12000, 13000);
++}
++
++static int boe_ft8165_on(struct boe_ft8165 *ctx)
++{
++	struct mipi_dsi_multi_context dsi_ctx = { .dsi = ctx->dsi };
++
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x00);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xff, 0x87, 0x19, 0x01);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x80);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xff, 0x87, 0x19);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x90);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xff, 0xa0);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xa1);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xb3,
++					 0x02, 0xd0, 0x06, 0x18);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xa5);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xb3, 0x40);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xa6);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xb3, 0xf8);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x85);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xa7, 0x03);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xd0);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc3, 0x46);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xd3);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc3, 0x30);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xd4);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc3, 0x46);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xd7);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc3, 0x30);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xd8);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc3, 0x46);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xdb);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc3, 0x30);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xca);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc0, 0x80);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x80);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc2,
++					 0x83, 0x01, 0x01, 0x81, 0x82, 0x01,
++					 0x01, 0x81, 0x82, 0x00, 0x01, 0x81,
++					 0x81, 0x00, 0x01, 0x81);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x90);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc2,
++					 0x80, 0x00, 0x01, 0x81, 0x01, 0x00,
++					 0x01, 0x81, 0x02, 0x00, 0x01, 0x81,
++					 0x03, 0x00, 0x01, 0x81);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xa0);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc2,
++					 0x8a, 0x0a, 0x00, 0x01, 0x8c, 0x89,
++					 0x0a, 0x00, 0x01, 0x8c, 0x88, 0x0a,
++					 0x00, 0x01, 0x8c);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xb0);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc2,
++					 0x87, 0x0a, 0x00, 0x01, 0x8c, 0x00,
++					 0x00, 0x00, 0x01, 0x81, 0x00, 0x00,
++					 0x00, 0x01, 0x81);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xc0);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc2,
++					 0x00, 0x00, 0x00, 0x01, 0x81, 0x00,
++					 0x00, 0x00, 0x01, 0x81, 0x00, 0x00,
++					 0x00, 0x01, 0x81);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xd0);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc2,
++					 0x00, 0x00, 0x00, 0x01, 0x81, 0x00,
++					 0x00, 0x00, 0x01, 0x81, 0x00, 0x00,
++					 0x00, 0x01, 0x81);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xe0);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc2,
++					 0x33, 0x33, 0x33, 0x33, 0x33, 0x33,
++					 0x00, 0x00, 0x12, 0x00, 0x0a, 0x50,
++					 0x01, 0x81);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xf0);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc2,
++					 0x80, 0x00, 0x50, 0x05, 0x11, 0x80,
++					 0x00, 0x50, 0x05, 0x11, 0xff, 0xff,
++					 0xff, 0x01);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x80);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xcb,
++					 0xfd, 0xfd, 0xfc, 0x01, 0xfd, 0x01,
++					 0x01, 0xfd, 0xfe, 0x02, 0xfd, 0x01,
++					 0xfd, 0xfd, 0x01, 0x01);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x90);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xcb,
++					 0xff, 0x00, 0x00, 0x00, 0xff, 0x00,
++					 0x00, 0x00, 0xff, 0x00, 0x00, 0x00,
++					 0x00, 0x00, 0x00, 0x00);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xa0);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xcb,
++					 0x00, 0x00, 0x00, 0x00);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xb0);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xcb,
++					 0x51, 0x55, 0xa5, 0x55);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xe0);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc3, 0x35);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xe4);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc3, 0x35);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xe8);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc3, 0x35);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x80);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xcc,
++					 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
++					 0x00, 0x00, 0x26, 0x29, 0x24, 0x04,
++					 0x04, 0x18, 0x17, 0x16);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x90);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xcc,
++					 0x07, 0x09, 0x01, 0x25, 0x25, 0x22,
++					 0x24, 0x03);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x80);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xcd,
++					 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
++					 0x00, 0x00, 0x26, 0x29, 0x24, 0x04,
++					 0x04, 0x18, 0x17, 0x16);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x90);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xcd,
++					 0x06, 0x08, 0x01, 0x25, 0x25, 0x22,
++					 0x24, 0x02);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xa0);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xcc,
++					 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
++					 0x00, 0x00, 0x26, 0x29, 0x24, 0x04,
++					 0x04, 0x18, 0x17, 0x16);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xb0);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xcc,
++					 0x08, 0x06, 0x01, 0x25, 0x25, 0x24,
++					 0x23, 0x02);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xa0);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xcd,
++					 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
++					 0x00, 0x00, 0x26, 0x29, 0x24, 0x04,
++					 0x04, 0x18, 0x17, 0x16);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xb0);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xcd,
++					 0x09, 0x07, 0x01, 0x25, 0x25, 0x24,
++					 0x23, 0x03);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x80);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc0,
++					 0x00, 0xb0, 0x00, 0x50, 0x00, 0x10);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xa0);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc0,
++					 0x01, 0x7d, 0x00, 0x2d, 0x00, 0x10);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xb0);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc0,
++					 0x00, 0xb0, 0x01, 0xaf, 0x10);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xc1);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc0,
++					 0x00, 0xfa, 0x00, 0xc5, 0x00, 0xa7,
++					 0x01, 0x27);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xd7);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc0,
++					 0x00, 0xa7, 0x00, 0x53, 0x00, 0x10);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xa5);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc1,
++					 0x00, 0x37, 0x00, 0x02);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x82);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xce,
++					 0x01, 0x09, 0x00, 0x90, 0x00, 0x90,
++					 0x00, 0x60, 0x00, 0x60, 0x0d, 0x0e,
++					 0x09);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x90);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xce,
++					 0x00, 0x82, 0x0d, 0x5c, 0x00, 0x82,
++					 0x80, 0x09);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xa0);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xce, 0x00, 0x00, 0x00);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xb0);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xce, 0x11, 0x00, 0x00);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xd1);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xce,
++					 0x00, 0x0a, 0x01, 0x01, 0x00, 0x41,
++					 0x01);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xe1);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xce,
++					 0x08, 0x02, 0x15, 0x02, 0x15, 0x02,
++					 0x15, 0x00, 0x1e, 0x00, 0x44);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xf1);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xce,
++					 0x0f, 0x07, 0x0a, 0x01, 0x43, 0x02,
++					 0x10, 0x01, 0xce);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xb0);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xcf,
++					 0x00, 0x00, 0x48, 0x4c);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xb5);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xcf,
++					 0x03, 0x03, 0x18, 0x1c);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xc0);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xcf,
++					 0x05, 0x05, 0xdc, 0xe0);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xc5);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xcf,
++					 0x00, 0x00, 0x08, 0x0c);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x90);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc0,
++					 0x00, 0xb0, 0x00, 0x50, 0x00, 0x10);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x82);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xcf, 0x06);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x84);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xcf, 0x06);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x87);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xcf, 0x06);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x89);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xcf, 0x06);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x8a);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xcf, 0x07);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x8b);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xcf, 0x00);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x8c);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xcf, 0x06);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x92);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xcf, 0x06);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x94);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xcf, 0x06);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x97);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xcf, 0x06);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x99);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xcf, 0x06);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x9a);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xcf, 0x07);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x9b);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xcf, 0x00);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x9c);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xcf, 0x06);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xa0);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xcf, 0x24);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xa2);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xcf, 0x06);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xa4);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xcf, 0x06);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xa7);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xcf, 0x06);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xa9);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xcf, 0x06);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x87);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xa4, 0x0f);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x89);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xa4, 0x0f);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x8d);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xa4, 0x0f);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x8f);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xa4, 0x0f);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x85);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xa7, 0x00);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xe8);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc0, 0x40);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x85);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc4, 0x1e);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x00);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xe1,
++					 0x00, 0x01, 0x05, 0x0c, 0x28, 0x19,
++					 0x22, 0x29, 0x33, 0x92, 0x3b, 0x42,
++					 0x48, 0x4d, 0xeb, 0x52, 0x5a, 0x62,
++					 0x69, 0xb6, 0x70, 0x77, 0x7f, 0x88,
++					 0xb9, 0x92, 0x98, 0x9e, 0xa6, 0x48,
++					 0xae, 0xb9, 0xc7, 0xd1, 0xfd, 0xda,
++					 0xeb, 0xf7, 0xff, 0x9b);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x00);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xe2,
++					 0x00, 0x01, 0x05, 0x0b, 0x2b, 0x16,
++					 0x1d, 0x24, 0x2e, 0x62, 0x36, 0x3d,
++					 0x43, 0x48, 0xeb, 0x4d, 0x55, 0x5d,
++					 0x64, 0xb6, 0x6b, 0x71, 0x79, 0x82,
++					 0xb9, 0x8c, 0x92, 0x98, 0xa0, 0x48,
++					 0xa8, 0xb3, 0xc1, 0xcb, 0xfd, 0xd9,
++					 0xeb, 0xf7, 0xff, 0xdb);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x00);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xe3,
++					 0x00, 0x01, 0x05, 0x0c, 0x28, 0x19,
++					 0x22, 0x29, 0x33, 0x92, 0x3b, 0x42,
++					 0x48, 0x4d, 0xeb, 0x52, 0x5a, 0x62,
++					 0x69, 0xb6, 0x70, 0x77, 0x7f, 0x88,
++					 0xb9, 0x92, 0x98, 0x9e, 0xa6, 0x48,
++					 0xae, 0xb9, 0xc7, 0xd1, 0xfd, 0xda,
++					 0xeb, 0xf7, 0xff, 0x9b);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x00);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xe4,
++					 0x00, 0x01, 0x05, 0x0b, 0x2b, 0x16,
++					 0x1d, 0x24, 0x2e, 0x62, 0x36, 0x3d,
++					 0x43, 0x48, 0xeb, 0x4d, 0x55, 0x5d,
++					 0x64, 0xb6, 0x6b, 0x71, 0x79, 0x82,
++					 0xb9, 0x8c, 0x92, 0x98, 0xa0, 0x48,
++					 0xa8, 0xb3, 0xc1, 0xcb, 0xfd, 0xd9,
++					 0xeb, 0xf7, 0xff, 0xdb);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x00);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xe5,
++					 0x00, 0x01, 0x05, 0x0c, 0x28, 0x19,
++					 0x22, 0x29, 0x33, 0x92, 0x3b, 0x42,
++					 0x48, 0x4d, 0xeb, 0x52, 0x5a, 0x62,
++					 0x69, 0xb6, 0x70, 0x77, 0x7f, 0x88,
++					 0xb9, 0x92, 0x98, 0x9e, 0xa6, 0x48,
++					 0xae, 0xb9, 0xc7, 0xd1, 0xfd, 0xda,
++					 0xeb, 0xf7, 0xff, 0x9b);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x00);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xe6,
++					 0x00, 0x01, 0x05, 0x0b, 0x2b, 0x16,
++					 0x1d, 0x24, 0x2e, 0x62, 0x36, 0x3d,
++					 0x43, 0x48, 0xeb, 0x4d, 0x55, 0x5d,
++					 0x64, 0xb6, 0x6b, 0x71, 0x79, 0x82,
++					 0xb9, 0x8c, 0x92, 0x98, 0xa0, 0x48,
++					 0xa8, 0xb3, 0xc1, 0xcb, 0xfd, 0xd9,
++					 0xeb, 0xf7, 0xff, 0xdb);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x82);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc5, 0x50, 0x50);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x84);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc5, 0x32, 0x32, 0x60);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x87);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc5, 0x60, 0x0c);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x00);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xd8, 0x29, 0x29);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xa3);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc5, 0x19);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xa9);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc5, 0x23);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x80);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xa4, 0x70);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x80);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc5, 0x86, 0x86);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x80);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xa7, 0x03);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x8c);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc3, 0x03, 0x00, 0x30);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xb0);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xf5, 0x00);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x82);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xa4, 0x29, 0x23);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x89);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc0, 0x03, 0x2a, 0x05);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xb0);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xf3, 0x15, 0xea);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xcb);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xc0, 0x19);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xb0);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xca, 0x01);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xb2);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xca, 0x0c);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0xb5);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xca, 0x04);
++	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x00, 0x00);
++	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xff, 0x00, 0x00, 0x00);
++	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x00, 0x80);
++	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xff, 0x00, 0x00);
++	mipi_dsi_dcs_exit_sleep_mode_multi(&dsi_ctx);
++	mipi_dsi_msleep(&dsi_ctx, 90);
++	mipi_dsi_dcs_set_display_on_multi(&dsi_ctx);
++	mipi_dsi_usleep_range(&dsi_ctx, 5000, 6000);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x51, 0x00, 0x00);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x53, 0x2c);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x55, 0x00);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x35, 0x00);
++	mipi_dsi_msleep(&dsi_ctx, 20);
++
++	return dsi_ctx.accum_err;
++}
++
++static int boe_ft8165_off(struct boe_ft8165 *ctx)
++{
++	struct mipi_dsi_multi_context dsi_ctx = { .dsi = ctx->dsi };
++
++	mipi_dsi_dcs_set_display_off_multi(&dsi_ctx);
++	mipi_dsi_msleep(&dsi_ctx, 20);
++	mipi_dsi_dcs_enter_sleep_mode_multi(&dsi_ctx);
++	mipi_dsi_msleep(&dsi_ctx, 200);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0x00, 0x00);
++	mipi_dsi_generic_write_seq_multi(&dsi_ctx, 0xf7,
++					 0x5a, 0xa5, 0x95, 0x27);
++	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x00, 0x00);
++	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xff, 0x87, 0x19, 0x01);
++	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x00, 0x80);
++	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xff, 0x87, 0x19);
++	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x00, 0x00);
++	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xff, 0x00, 0x00, 0x00);
++
++	return dsi_ctx.accum_err;
++}
++
++static int boe_ft8165_prepare(struct drm_panel *panel)
++{
++	struct boe_ft8165 *ctx = to_boe_ft8165(panel);
++	struct device *dev = &ctx->dsi->dev;
++	int ret;
++
++	ret = regulator_bulk_enable(ARRAY_SIZE(ctx->supplies), ctx->supplies);
++	if (ret < 0) {
++		dev_err(dev, "Failed to enable regulators: %d\n", ret);
++		return ret;
++	}
++	usleep_range(10000, 11000);
++
++	boe_ft8165_reset(ctx);
++
++	ret = boe_ft8165_on(ctx);
++	if (ret < 0) {
++		dev_err(dev, "Failed to initialize panel: %d\n", ret);
++		gpiod_set_value_cansleep(ctx->reset_gpio, 1);
++		regulator_bulk_disable(ARRAY_SIZE(ctx->supplies), ctx->supplies);
++		return ret;
++	}
++
++	return 0;
++}
++
++static int boe_ft8165_unprepare(struct drm_panel *panel)
++{
++	struct boe_ft8165 *ctx = to_boe_ft8165(panel);
++	struct device *dev = &ctx->dsi->dev;
++	int ret;
++
++	ret = boe_ft8165_off(ctx);
++	if (ret < 0)
++		dev_err(dev, "Failed to un-initialize panel: %d\n", ret);
++
++	gpiod_set_value_cansleep(ctx->reset_gpio, 1);
++	regulator_bulk_disable(ARRAY_SIZE(ctx->supplies), ctx->supplies);
++
++	return 0;
++}
++
++static const struct drm_display_mode boe_ft8165_mode = {
++	.clock = (720 + 306 + 6 + 300) * (1560 + 120 + 20 + 21) * 60 / 1000,
++	.hdisplay = 720,
++	.hsync_start = 720 + 306,
++	.hsync_end = 720 + 306 + 6,
++	.htotal = 720 + 306 + 6 + 300,
++	.vdisplay = 1560,
++	.vsync_start = 1560 + 120,
++	.vsync_end = 1560 + 120 + 20,
++	.vtotal = 1560 + 120 + 20 + 21,
++	.width_mm = 68,
++	.height_mm = 148,
++	.type = DRM_MODE_TYPE_DRIVER,
++};
++
++static int boe_ft8165_get_modes(struct drm_panel *panel,
++				struct drm_connector *connector)
++{
++	return drm_connector_helper_get_modes_fixed(connector, &boe_ft8165_mode);
++}
++
++static const struct drm_panel_funcs boe_ft8165_panel_funcs = {
++	.prepare = boe_ft8165_prepare,
++	.unprepare = boe_ft8165_unprepare,
++	.get_modes = boe_ft8165_get_modes,
++};
++
++static int boe_ft8165_bl_update_status(struct backlight_device *bl)
++{
++	struct mipi_dsi_device *dsi = bl_get_data(bl);
++	u16 brightness = backlight_get_brightness(bl);
++	int ret;
++
++	dsi->mode_flags &= ~MIPI_DSI_MODE_LPM;
++
++	ret = mipi_dsi_dcs_set_display_brightness_large(dsi, brightness);
++	if (ret < 0)
++		return ret;
++
++	dsi->mode_flags |= MIPI_DSI_MODE_LPM;
++
++	return 0;
++}
++
++static int boe_ft8165_bl_get_brightness(struct backlight_device *bl)
++{
++	struct mipi_dsi_device *dsi = bl_get_data(bl);
++	u16 brightness;
++	int ret;
++
++	dsi->mode_flags &= ~MIPI_DSI_MODE_LPM;
++
++	ret = mipi_dsi_dcs_get_display_brightness_large(dsi, &brightness);
++	if (ret < 0)
++		return ret;
++
++	dsi->mode_flags |= MIPI_DSI_MODE_LPM;
++
++	return brightness;
++}
++
++static const struct backlight_ops boe_ft8165_bl_ops = {
++	.update_status = boe_ft8165_bl_update_status,
++	.get_brightness = boe_ft8165_bl_get_brightness,
++};
++
++static struct backlight_device *
++boe_ft8165_create_backlight(struct mipi_dsi_device *dsi)
++{
++	struct device *dev = &dsi->dev;
++	const struct backlight_properties props = {
++		.type = BACKLIGHT_RAW,
++		.brightness = 4095,
++		.max_brightness = 4095,
++	};
++
++	return devm_backlight_device_register(dev, dev_name(dev), dev, dsi,
++					      &boe_ft8165_bl_ops, &props);
++}
++
++static int boe_ft8165_probe(struct mipi_dsi_device *dsi)
++{
++	struct device *dev = &dsi->dev;
++	struct boe_ft8165 *ctx;
++	int ret;
++
++	ctx = devm_drm_panel_alloc(dev, struct boe_ft8165, panel,
++				   &boe_ft8165_panel_funcs,
++				   DRM_MODE_CONNECTOR_DSI);
++	if (IS_ERR(ctx))
++		return PTR_ERR(ctx);
++
++	ctx->supplies[0].supply = "vdd";
++	ctx->supplies[1].supply = "vddio";
++	ret = devm_regulator_bulk_get(dev, ARRAY_SIZE(ctx->supplies),
++				      ctx->supplies);
++	if (ret < 0)
++		return dev_err_probe(dev, ret, "Failed to get regulators\n");
++
++	ctx->reset_gpio = devm_gpiod_get(dev, "reset", GPIOD_OUT_HIGH);
++	if (IS_ERR(ctx->reset_gpio))
++		return dev_err_probe(dev, PTR_ERR(ctx->reset_gpio),
++				     "Failed to get reset-gpios\n");
++
++	ctx->dsi = dsi;
++	mipi_dsi_set_drvdata(dsi, ctx);
++
++	dsi->lanes = 3;
++	dsi->format = MIPI_DSI_FMT_RGB888;
++	dsi->mode_flags = MIPI_DSI_MODE_VIDEO | MIPI_DSI_MODE_VIDEO_BURST |
++			  MIPI_DSI_MODE_VIDEO_HSE | MIPI_DSI_MODE_NO_EOT_PACKET |
++			  MIPI_DSI_CLOCK_NON_CONTINUOUS | MIPI_DSI_MODE_LPM;
++
++	ctx->panel.prepare_prev_first = true;
++
++	ctx->panel.backlight = boe_ft8165_create_backlight(dsi);
++	if (IS_ERR(ctx->panel.backlight))
++		return dev_err_probe(dev, PTR_ERR(ctx->panel.backlight),
++				     "Failed to create backlight\n");
++
++	drm_panel_add(&ctx->panel);
++
++	ret = mipi_dsi_attach(dsi);
++	if (ret < 0) {
++		dev_err_probe(dev, ret, "Failed to attach to DSI host\n");
++		drm_panel_remove(&ctx->panel);
++		return ret;
++	}
++
++	return 0;
++}
++
++static void boe_ft8165_remove(struct mipi_dsi_device *dsi)
++{
++	struct boe_ft8165 *ctx = mipi_dsi_get_drvdata(dsi);
++	int ret;
++
++	ret = mipi_dsi_detach(dsi);
++	if (ret < 0)
++		dev_err(&dsi->dev, "Failed to detach from DSI host: %d\n", ret);
++
++	drm_panel_remove(&ctx->panel);
++}
++
++static const struct of_device_id boe_ft8165_of_match[] = {
++	{ .compatible = "boe,ft8165" },
++	{ /* sentinel */ }
++};
++MODULE_DEVICE_TABLE(of, boe_ft8165_of_match);
++
++static struct mipi_dsi_driver boe_ft8165_driver = {
++	.probe = boe_ft8165_probe,
++	.remove = boe_ft8165_remove,
++	.driver = {
++		.name = "panel-boe-ft8165",
++		.of_match_table = boe_ft8165_of_match,
++	},
++};
++module_mipi_dsi_driver(boe_ft8165_driver);
++
++MODULE_AUTHOR("linux-mdss-dsi-panel-driver-generator");
++MODULE_DESCRIPTION("DRM driver for boe ft8165 720p video mode dsi panel");
++MODULE_LICENSE("GPL");
+-- 
+2.47.3
+
+
+From 1f5d3d287893533807c672bce10bd891762b8e9b Mon Sep 17 00:00:00 2001
+From: a11 port <a11@localhost>
+Date: Mon, 7 Dec 2026 21:11:42 +0500
+Subject: [PATCH 06/27] arm64: dts: qcom: sdm450-samsung-a11q: add reboot
+ download mode
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts b/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
+index 0680ab56c..4a68b10a7 100644
+--- a/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
++++ b/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
+@@ -377,3 +377,11 @@ &mdss_dsi0_phy {
+ 	vcca-supply = <&pm8953_l3>;
+ 	status = "okay";
+ };
++
++/*
++ * "reboot download" enters Samsung Download (Odin) mode: the sec_debug restart
++ * table of the stock kernel maps "download" to PON reason 0x15.
++ */
++&pm8953_pon {
++	mode-download = <0x15>;
++};
+-- 
+2.47.3
+
+
+From 00e088a550b4b188c3bb963324e7227012e5c358 Mon Sep 17 00:00:00 2001
+From: a11 port <a11@localhost>
+Date: Mon, 7 Dec 2026 21:43:04 +0500
+Subject: [PATCH 07/27] arm64: remove the A11 bring-up debug code; quieter
+ console
+
+The display driver works now, so drop the framebuffer checkpoints, the a11fb
+console and the screen summary (and the 1.5 s pause in head.S). Re-enable
+simpledrm for early boot messages and print only warnings on the console.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ arch/arm64/configs/a11q.config |   2 +-
+ arch/arm64/kernel/Makefile     |   1 -
+ arch/arm64/kernel/a11dbg.c     | 266 ---------------------------------
+ arch/arm64/kernel/head.S       |  15 --
+ arch/arm64/kernel/setup.c      |   3 -
+ drivers/base/dd.c              |  15 --
+ include/linux/a11dbg.h         |   7 -
+ init/main.c                    |   7 -
+ 8 files changed, 1 insertion(+), 315 deletions(-)
+ delete mode 100644 arch/arm64/kernel/a11dbg.c
+ delete mode 100644 include/linux/a11dbg.h
+
+diff --git a/arch/arm64/configs/a11q.config b/arch/arm64/configs/a11q.config
+index 3e52db444..9c3c56fcb 100644
+--- a/arch/arm64/configs/a11q.config
++++ b/arch/arm64/configs/a11q.config
+@@ -54,7 +54,7 @@ CONFIG_PSTORE_RAM=y
+ CONFIG_PSTORE_CONSOLE=y
+ CONFIG_PSTORE_PMSG=y
+ CONFIG_PANIC_TIMEOUT=0
+-CONFIG_CMDLINE="console=tty0 root=PARTLABEL=userdata rootfstype=ext4 rootwait rw loglevel=7 ignore_loglevel clk_ignore_unused pd_ignore_unused initcall_blacklist=simpledrm_platform_driver_init"
++CONFIG_CMDLINE="console=tty0 root=PARTLABEL=userdata rootfstype=ext4 rootwait rw loglevel=4 clk_ignore_unused pd_ignore_unused"
+ CONFIG_CMDLINE_FORCE=y
+ # iwd needs the AF_ALG userspace crypto API (plus DH keys and PKCS#8 for EAP)
+ CONFIG_CRYPTO_USER_API_HASH=m
+diff --git a/arch/arm64/kernel/Makefile b/arch/arm64/kernel/Makefile
+index 7216916a9..74b76bb70 100644
+--- a/arch/arm64/kernel/Makefile
++++ b/arch/arm64/kernel/Makefile
+@@ -70,7 +70,6 @@ obj-$(CONFIG_ARM_SDE_INTERFACE)		+= sdei.o
+ obj-$(CONFIG_ARM64_PTR_AUTH)		+= pointer_auth.o
+ obj-$(CONFIG_ARM64_MPAM)		+= mpam.o
+ obj-$(CONFIG_ARM64_MTE)			+= mte.o
+-obj-y			+= a11dbg.o
+ obj-y					+= vdso-wrap.o
+ obj-$(CONFIG_COMPAT_VDSO)		+= vdso32-wrap.o
+ 
+diff --git a/arch/arm64/kernel/a11dbg.c b/arch/arm64/kernel/a11dbg.c
+deleted file mode 100644
+index f7dd5a542..000000000
+--- a/arch/arm64/kernel/a11dbg.c
++++ /dev/null
+@@ -1,266 +0,0 @@
+-// SPDX-License-Identifier: GPL-2.0
+-/*
+- * Galaxy A11 bring-up aid: with no UART, mark boot progress by painting band k
+- * (rows k*195 .. k*195+194) of the bootloader-initialised framebuffer white,
+- * then pause 1.5 s so the step is visible before any reset.
+- */
+-#include <linux/io.h>
+-#include <linux/slab.h>
+-#include <linux/a11dbg.h>
+-#include <asm/early_ioremap.h>
+-#include <asm/arch_timer.h>
+-
+-#define A11_FB		0x90001000UL
+-#define A11_STRIDE	2160
+-#define A11_BAND_ROWS	195
+-
+-static bool a11_fb_console_up;
+-
+-void __ref a11dbg_band(int k)
+-{
+-	phys_addr_t start;
+-
+-	if (a11_fb_console_up) {
+-		pr_info("a11dbg: checkpoint %d\n", k);
+-		return;
+-	}
+-	start = A11_FB + (phys_addr_t)k * A11_BAND_ROWS * A11_STRIDE;
+-	size_t len = A11_BAND_ROWS * A11_STRIDE, off, i;
+-	u64 t;
+-
+-	for (off = 0; off < len; off += SZ_64K) {
+-		size_t n = min_t(size_t, SZ_64K, len - off);
+-		bool late = slab_is_available();
+-		void __iomem *p = late ? ioremap_wc(start + off, n) : early_ioremap(start + off, n);
+-
+-		if (!p)
+-			return;
+-		for (i = 0; i + 8 <= n; i += 8)
+-			writeq_relaxed(~0ULL, p + i);
+-		wmb();
+-		if (late)
+-			iounmap(p);
+-		else
+-			early_iounmap(p, n);
+-	}
+-	t = __arch_counter_get_cntvct();
+-	while (__arch_counter_get_cntvct() - t < 28800000ULL)	/* 1.5 s at 19.2 MHz */
+-		cpu_relax();
+-}
+-
+-/*
+- * Minimal framebuffer console for bring-up: draws printk output (8x16 font at 2x)
+- * onto the bootloader framebuffer. Lines wrap from the bottom back to the top;
+- * the line after the cursor is cleared and a marker shows where the newest line is.
+- * Each line pauses ~40 ms so a phone video can capture the last screen before a reset.
+- */
+-#include <linux/console.h>
+-#include <linux/font.h>
+-
+-#define A11_W		720
+-#define A11_H		1560
+-#define A11_SCALE	2
+-#define A11_CW		(8 * A11_SCALE)
+-#define A11_CH		(16 * A11_SCALE)
+-#define A11_COLS	(A11_W / A11_CW)
+-#define A11_ROWS	(A11_H / A11_CH)
+-
+-static void __iomem *a11_fb;
+-static int a11_col, a11_row;
+-
+-static void a11_fill_rows(int y0, int y1, u8 v)
+-{
+-	int y, x;
+-
+-	for (y = y0; y < y1 && y < A11_H; y++)
+-		for (x = 0; x < A11_STRIDE; x += 8)
+-			writeq_relaxed(v ? ~0ULL : 0ULL, a11_fb + y * A11_STRIDE + x);
+-}
+-
+-static void a11_glyph(int col, int row, unsigned char c)
+-{
+-	const unsigned char *g = font_data_buf(font_vga_8x16.data) + c * 16;
+-	int gy, gx, sy, sx;
+-
+-	for (gy = 0; gy < 16; gy++)
+-		for (sy = 0; sy < A11_SCALE; sy++) {
+-			void __iomem *line = a11_fb + (row * A11_CH + gy * A11_SCALE + sy) * A11_STRIDE
+-					     + col * A11_CW * 3;
+-			for (gx = 0; gx < 8; gx++) {
+-				u8 v = (g[gy] & (0x80 >> gx)) ? 0xff : 0x00;
+-				for (sx = 0; sx < A11_SCALE; sx++) {
+-					void __iomem *p = line + (gx * A11_SCALE + sx) * 3;
+-					writeb_relaxed(v, p);
+-					writeb_relaxed(v, p + 1);
+-					writeb_relaxed(v, p + 2);
+-				}
+-			}
+-		}
+-}
+-
+-static void a11_newline(void)
+-{
+-	u64 t;
+-
+-	a11_col = 0;
+-	a11_row = (a11_row + 1) % A11_ROWS;
+-	/* clear the new line and the one after it (gap = where the log wraps) */
+-	a11_fill_rows(a11_row * A11_CH, (a11_row + 1) * A11_CH, 0);
+-	a11_fill_rows(((a11_row + 1) % A11_ROWS) * A11_CH, ((a11_row + 1) % A11_ROWS) * A11_CH + 4, 0xff);
+-	wmb();
+-	(void)t;
+-}
+-
+-static bool a11_frozen;
+-
+-static void a11con_write(struct console *con, const char *s, unsigned int n)
+-{
+-	if (a11_frozen)
+-		return;
+-	while (n--) {
+-		unsigned char c = *s++;
+-
+-		if (c == '\n') {
+-			a11_newline();
+-			continue;
+-		}
+-		if (a11_col >= A11_COLS)
+-			a11_newline();
+-		a11_glyph(a11_col++, a11_row, c);
+-	}
+-	wmb();
+-}
+-
+-static struct console a11con = {
+-	.name	= "a11fb",
+-	.write	= a11con_write,
+-	.flags	= CON_PRINTBUFFER | CON_ENABLED | CON_ANYTIME,
+-	.index	= -1,
+-};
+-
+-void a11dbg_console_init(void)
+-{
+-	a11_fb = ioremap_wc(A11_FB, A11_STRIDE * A11_H);
+-	if (!a11_fb)
+-		return;
+-	a11_fill_rows(0, A11_H, 0);
+-	a11_row = 0;
+-	register_console(&a11con);
+-	a11_fb_console_up = true;
+-}
+-
+-/*
+- * About 45 s after init starts, clear the screen and print only what matters: devices still
+- * waiting to probe (with reasons) and DT devices that never got a driver. Then freeze the
+- * console so the result can be photographed.
+- */
+-#include <linux/kthread.h>
+-#include <linux/delay.h>
+-#include <linux/platform_device.h>
+-#include <linux/of.h>
+-
+-void a11_dump_deferred(void);
+-
+-static int a11_unbound(struct device *dev, void *data)
+-{
+-	if (!dev->driver && dev->of_node && of_get_property(dev->of_node, "compatible", NULL) &&
+-	    of_device_is_available(dev->of_node))
+-		pr_info("NODRV %s\n", dev_name(dev));
+-	return 0;
+-}
+-
+-#include <linux/blkdev.h>
+-#include <linux/root_dev.h>
+-#include <linux/device/driver.h>
+-#include <linux/part_stat.h>
+-#include <linux/sched/signal.h>
+-#include <linux/pid_namespace.h>
+-#include <linux/kmsg_dump.h>
+-
+-static void a11_puts(const char *str)
+-{
+-	a11con_write(NULL, str, strlen(str));
+-}
+-
+-static int a11_blk(struct device *dev, void *data)
+-{
+-	struct block_device *bdev = dev_to_bdev(dev);
+-	char line[128];
+-
+-	if (strcmp(dev_name(dev), "mmcblk0p78") && strcmp(dev_name(dev), "mmcblk0p1") &&
+-	    strcmp(dev_name(dev), "mmcblk0"))
+-		return 0;
+-	snprintf(line, sizeof(line), "BLK %s label \"%s\"\n", dev_name(dev),
+-		 bdev->bd_meta_info ? (char *)bdev->bd_meta_info->volname : "(none)");
+-	a11_puts(line);
+-	return 0;
+-}
+-
+-#include <linux/stacktrace.h>
+-#include <linux/sched/debug.h>
+-
+-static void a11_task_stack(struct task_struct *t)
+-{
+-	unsigned long entries[10];
+-	unsigned int n, i;
+-	char line[160];
+-
+-	snprintf(line, sizeof(line), "TASK %s pid %d state %c\n", t->comm, t->pid, task_state_to_char(t));
+-	a11_puts(line);
+-	n = stack_trace_save_tsk(t, entries, ARRAY_SIZE(entries), 0);
+-	for (i = 0; i < n; i++) {
+-		snprintf(line, sizeof(line), " %pS\n", (void *)entries[i]);
+-		a11_puts(line);
+-	}
+-}
+-
+-static int __ref a11_summary_thread(void *unused)
+-{
+-	static char tail[700];
+-	struct kmsg_dump_iter iter;
+-	struct task_struct *g, *t;
+-	size_t len = 0;
+-
+-	msleep(60000);
+-	pr_flush(2000, true);
+-	a11_frozen = true;		/* stop live output; draw the summary directly */
+-	kmsg_dump_rewind(&iter);
+-	kmsg_dump_get_buffer(&iter, false, tail, sizeof(tail) - 1, &len);
+-	tail[len] = 0;
+-
+-	a11_fill_rows(0, A11_H, 0);
+-	a11_row = 0;
+-	a11_col = 0;
+-	a11_frozen = false;
+-	a11_puts("==== A11 SUMMARY 4 ====\n");
+-	{
+-		char line[160];
+-
+-		snprintf(line, sizeof(line), "probe_done %d  ROOT_DEV %u:%u\n", system_state < SYSTEM_RUNNING ? (int)driver_probe_done() : -1,
+-			 MAJOR(ROOT_DEV), MINOR(ROOT_DEV));
+-		a11_puts(line);
+-		class_for_each_device(&block_class, NULL, NULL, a11_blk);
+-	}
+-	rcu_read_lock();
+-	for_each_process_thread(g, t) {
+-		unsigned int st = READ_ONCE(t->__state);
+-
+-		if (t->pid == 1 ||
+-		    ((st & TASK_UNINTERRUPTIBLE) && !(st & TASK_NOLOAD)))
+-			a11_task_stack(t);
+-	}
+-	rcu_read_unlock();
+-	a11_puts("---- log tail ----\n");
+-	a11_puts(tail);
+-	a11_puts("\n==== END ====\n");
+-	a11_frozen = true;
+-	return 0;
+-}
+-
+-static int __init a11_summary_init(void)
+-{
+-	if (a11_fb_console_up)
+-		kthread_run(a11_summary_thread, NULL, "a11sum");
+-	return 0;
+-}
+-late_initcall_sync(a11_summary_init);
+diff --git a/arch/arm64/kernel/head.S b/arch/arm64/kernel/head.S
+index 87d424c67..87a822e5c 100644
+--- a/arch/arm64/kernel/head.S
++++ b/arch/arm64/kernel/head.S
+@@ -83,21 +83,6 @@
+ 	 *  x21        primary_entry() .. start_kernel()        FDT pointer passed at boot in x0
+ 	 */
+ SYM_CODE_START(primary_entry)
+-	/* A11 bring-up: band 0 of the bootloader framebuffer white, MMU off, then 1.5 s pause */
+-	mov_q	x9, 0x90001000
+-	mov_q	x10, 195 * 2160
+-	add	x10, x9, x10
+-	mov	x11, #-1
+-0:	str	x11, [x9], #8
+-	cmp	x9, x10
+-	b.lo	0b
+-	dsb	sy
+-	mrs	x12, cntvct_el0
+-	mov_q	x13, 28800000
+-	add	x13, x12, x13
+-1:	mrs	x12, cntvct_el0
+-	cmp	x12, x13
+-	b.lo	1b
+ 	bl	record_mmu_state
+ 	bl	preserve_boot_args
+ 
+diff --git a/arch/arm64/kernel/setup.c b/arch/arm64/kernel/setup.c
+index 597b419b4..23c05dc7a 100644
+--- a/arch/arm64/kernel/setup.c
++++ b/arch/arm64/kernel/setup.c
+@@ -7,7 +7,6 @@
+  */
+ 
+ #include <linux/acpi.h>
+-#include <linux/a11dbg.h>
+ #include <linux/export.h>
+ #include <linux/kernel.h>
+ #include <linux/stddef.h>
+@@ -289,7 +288,6 @@ void __init __no_sanitize_address setup_arch(char **cmdline_p)
+ 
+ 	early_fixmap_init();
+ 	early_ioremap_init();
+-	a11dbg_band(1);
+ 
+ 	setup_machine_fdt(__fdt_pointer);
+ 
+@@ -377,7 +375,6 @@ void __init __no_sanitize_address setup_arch(char **cmdline_p)
+ 			"This indicates a broken bootloader or old kernel\n",
+ 			boot_args[1], boot_args[2], boot_args[3]);
+ 	}
+-	a11dbg_band(2);
+ }
+ 
+ static inline bool cpu_can_disable(unsigned int cpu)
+diff --git a/drivers/base/dd.c b/drivers/base/dd.c
+index f9a152b8c..1dc1e3528 100644
+--- a/drivers/base/dd.c
++++ b/drivers/base/dd.c
+@@ -658,9 +658,6 @@ static int really_probe(struct device *dev, const struct device_driver *drv)
+ 			   !drv->suppress_bind_attrs;
+ 	int ret, link_ret;
+ 
+-	/* A11 bring-up: name each probe before it runs, so a fatal abort shows its culprit. */
+-	pr_debug("a11: probing %s (%s)\n", dev_name(dev), drv->name);
+-
+ 	if (defer_all_probes) {
+ 		/*
+ 		 * Value of defer_all_probes can be set only by
+@@ -1442,15 +1439,3 @@ void driver_detach(const struct device_driver *drv)
+ 		put_device(dev);
+ 	}
+ }
+-
+-/* A11 bring-up: list devices still waiting to probe, with the reason, for the screen summary. */
+-void a11_dump_deferred(void)
+-{
+-	struct device_private *p;
+-
+-	mutex_lock(&deferred_probe_mutex);
+-	list_for_each_entry(p, &deferred_probe_pending_list, deferred_probe)
+-		pr_info("DEFER %s: %s\n", dev_name(p->device),
+-			p->deferred_probe_reason ?: "(no reason)");
+-	mutex_unlock(&deferred_probe_mutex);
+-}
+diff --git a/include/linux/a11dbg.h b/include/linux/a11dbg.h
+deleted file mode 100644
+index de0bb148e..000000000
+--- a/include/linux/a11dbg.h
++++ /dev/null
+@@ -1,7 +0,0 @@
+-/* SPDX-License-Identifier: GPL-2.0 */
+-/* Galaxy A11 bring-up: paint white bands on the bootloader framebuffer as boot checkpoints. */
+-#ifndef _LINUX_A11DBG_H
+-#define _LINUX_A11DBG_H
+-void a11dbg_band(int k);
+-void a11dbg_console_init(void);
+-#endif
+diff --git a/init/main.c b/init/main.c
+index 5c5f6a57e..96f93bb06 100644
+--- a/init/main.c
++++ b/init/main.c
+@@ -13,7 +13,6 @@
+ #define DEBUG		/* Enable initcall_debug */
+ 
+ #include <linux/types.h>
+-#include <linux/a11dbg.h>
+ #include <linux/export.h>
+ #include <linux/extable.h>
+ #include <linux/module.h>
+@@ -1078,8 +1077,6 @@ void start_kernel(void)
+ 	sort_main_extable();
+ 	trap_init();
+ 	mm_core_init();
+-	a11dbg_band(3);
+-	a11dbg_console_init();
+ 	maple_tree_init();
+ 	poking_init();
+ 	ftrace_init();
+@@ -1220,7 +1217,6 @@ void start_kernel(void)
+ 	kcsan_init();
+ 
+ 	/* Do the rest non-__init'ed, we're now alive */
+-	a11dbg_band(4);
+ 	rest_init();
+ 
+ 	/*
+@@ -1619,7 +1615,6 @@ static int __ref kernel_init(void *unused)
+ 
+ 	do_sysctl_args();
+ 
+-	a11dbg_band(7);
+ 	if (ramdisk_execute_command) {
+ 		ret = run_init_process(ramdisk_execute_command);
+ 		if (!ret)
+@@ -1705,9 +1700,7 @@ static noinline void __init kernel_init_freeable(void)
+ 	padata_init();
+ 	page_alloc_init_late();
+ 
+-	a11dbg_band(5);
+ 	do_basic_setup();
+-	a11dbg_band(6);
+ 
+ 	kunit_run_all_tests();
+ 
+-- 
+2.47.3
+
+
+From 5d87721829a0779164cf89ac9f429503d784da2b Mon Sep 17 00:00:00 2001
+From: a11 port <a11@localhost>
+Date: Mon, 7 Dec 2026 21:52:46 +0500
+Subject: [PATCH 08/27] arm64: dts: qcom: sdm450-samsung-a11q: prefer the sink
+ role on Type-C
+
+TCPM started as a source, never detected a host attached before boot, and
+dropped the USB gadget until the cable was replugged.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts b/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
+index 4a68b10a7..8f5d0777f 100644
+--- a/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
++++ b/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
+@@ -122,6 +122,11 @@ connector {
+ 
+ 		power-role = "dual";
+ 		data-role = "dual";
++		/*
++		 * Start as a sink: a computer already attached at boot is then found at once.
++		 * Starting as a source, the port never saw it, and USB stayed down until replugged.
++		 */
++		try-power-role = "sink";
+ 		self-powered;
+ 
+ 		typec-power-opmode = "default";
+-- 
+2.47.3
+
+
+From a04949f002725b29b734fc9a2f7e0e5f4874f846 Mon Sep 17 00:00:00 2001
+From: a11-port <a11-port@localhost>
+Date: Mon, 7 Dec 2026 23:32:27 +0500
+Subject: [PATCH 09/27] Input: add FocalTech FT8615 SPI touchscreen driver;
+ enable it on the A11
+
+The FT8615 is the touch half of the A11 display driver IC. It has no flash:
+the driver uploads its RAM firmware (boot ID 0x8719 boot ROM) after every
+reset, then reads 90-byte touch frames on interrupt. Protocol, upload
+sequence and frame layout were recovered from the stock Samsung kernel.
+
+The controller goes down with the panel, so it is a DRM panel follower:
+firmware is loaded when the panel is enabled and the IRQ is stopped when
+the panel is disabled. A crashed firmware (0xef frame) is reloaded.
+
+DT: spi_3 (BLSP1 QUP3) with the touchscreen on CS0, reset GPIO 64,
+interrupt GPIO 65, linked to the panel.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../boot/dts/qcom/sdm450-samsung-a11q.dts     |  33 +-
+ arch/arm64/configs/a11q.config                |   1 +
+ drivers/input/touchscreen/Kconfig             |  12 +
+ drivers/input/touchscreen/Makefile            |   1 +
+ drivers/input/touchscreen/focaltech-ft8615.c  | 579 ++++++++++++++++++
+ 5 files changed, 625 insertions(+), 1 deletion(-)
+ create mode 100644 drivers/input/touchscreen/focaltech-ft8615.c
+
+diff --git a/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts b/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
+index 8f5d0777f..d57f79c59 100644
+--- a/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
++++ b/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
+@@ -289,6 +289,13 @@ gpio_key_default: gpio-key-default-state {
+ 		drive-strength = <2>;
+ 		bias-pull-up;
+ 	};
++
++	ts_default: ts-default-state {
++		pins = "gpio64", "gpio65";
++		function = "gpio";
++		drive-strength = <8>;
++		bias-pull-up;
++	};
+ };
+ 
+ &uart_0 {
+@@ -353,7 +360,7 @@ &mdss_dsi0 {
+ 	vdda-supply = <&pm8953_s3>;
+ 	status = "okay";
+ 
+-	panel@0 {
++	panel: panel@0 {
+ 		compatible = "boe,ft8165";
+ 		reg = <0>;
+ 
+@@ -390,3 +397,27 @@ &mdss_dsi0_phy {
+ &pm8953_pon {
+ 	mode-download = <0x15>;
+ };
++
++/*
++ * FocalTech FT8615 touch controller (part of the display driver IC) on BLSP1 QUP3.
++ * The stock DT says chip select 1, but only CS0 (GPIO 10) is routed and the chip
++ * answers the same on either. It needs SPI mode 1, which the driver sets.
++ */
++&spi_3 {
++	status = "okay";
++
++	touchscreen@0 {
++		compatible = "focaltech,ft8615";
++		reg = <0>;
++		spi-max-frequency = <6000000>;
++		interrupts-extended = <&tlmm 65 IRQ_TYPE_EDGE_FALLING>;
++		reset-gpios = <&tlmm 64 GPIO_ACTIVE_LOW>;
++		firmware-name = "focaltech/ft8615_hlt_boe.bin";
++		touchscreen-size-x = <720>;
++		touchscreen-size-y = <1560>;
++		/* Powered and reset with the panel: reload firmware when it comes on. */
++		panel = <&panel>;
++		pinctrl-0 = <&ts_default>;
++		pinctrl-names = "default";
++	};
++};
+diff --git a/arch/arm64/configs/a11q.config b/arch/arm64/configs/a11q.config
+index 9c3c56fcb..4004275e2 100644
+--- a/arch/arm64/configs/a11q.config
++++ b/arch/arm64/configs/a11q.config
+@@ -67,3 +67,4 @@ CONFIG_SECURITY=y
+ CONFIG_SECURITY_LANDLOCK=y
+ # Display: MDSS/DSI with the BOE FT8165 panel
+ CONFIG_DRM_PANEL_BOE_FT8165=m
++CONFIG_TOUCHSCREEN_FOCALTECH_FT8615=m
+diff --git a/drivers/input/touchscreen/Kconfig b/drivers/input/touchscreen/Kconfig
+index 869a00f9c..2f2a75d9c 100644
+--- a/drivers/input/touchscreen/Kconfig
++++ b/drivers/input/touchscreen/Kconfig
+@@ -779,6 +779,18 @@ config TOUCHSCREEN_PENMOUNT
+ 	  To compile this driver as a module, choose M here: the
+ 	  module will be called penmount.
+ 
++config TOUCHSCREEN_FOCALTECH_FT8615
++	tristate "FocalTech FT8615 SPI touchscreen"
++	depends on SPI
++	depends on DRM || !DRM
++	help
++	  Say Y here to support the FocalTech FT8615 in-cell touch controller
++	  on SPI, as used in the Samsung Galaxy A11. The controller has no
++	  flash; the driver uploads its firmware at every reset.
++
++	  To compile this driver as a module, choose M here: the
++	  module will be called focaltech-ft8615.
++
+ config TOUCHSCREEN_EDT_FT5X06
+ 	tristate "EDT FocalTech FT5x06 I2C Touchscreen support"
+ 	depends on I2C
+diff --git a/drivers/input/touchscreen/Makefile b/drivers/input/touchscreen/Makefile
+index f2b002abe..873014a4a 100644
+--- a/drivers/input/touchscreen/Makefile
++++ b/drivers/input/touchscreen/Makefile
+@@ -32,6 +32,7 @@ obj-$(CONFIG_TOUCHSCREEN_CYTTSP5)	+= cyttsp5.o
+ obj-$(CONFIG_TOUCHSCREEN_DA9034)	+= da9034-ts.o
+ obj-$(CONFIG_TOUCHSCREEN_DA9052)	+= da9052_tsi.o
+ obj-$(CONFIG_TOUCHSCREEN_DYNAPRO)	+= dynapro.o
++obj-$(CONFIG_TOUCHSCREEN_FOCALTECH_FT8615)	+= focaltech-ft8615.o
+ obj-$(CONFIG_TOUCHSCREEN_EDT_FT5X06)	+= edt-ft5x06.o
+ obj-$(CONFIG_TOUCHSCREEN_HAMPSHIRE)	+= hampshire.o
+ obj-$(CONFIG_TOUCHSCREEN_HYCON_HY46XX)	+= hycon-hy46xx.o
+diff --git a/drivers/input/touchscreen/focaltech-ft8615.c b/drivers/input/touchscreen/focaltech-ft8615.c
+new file mode 100644
+index 000000000..a34d7d48c
+--- /dev/null
++++ b/drivers/input/touchscreen/focaltech-ft8615.c
+@@ -0,0 +1,579 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/*
++ * FocalTech FT8615 in-cell touch controller on SPI (FT8719 boot ROM family).
++ *
++ * The controller has no flash: its firmware is uploaded to RAM after every
++ * reset. The bus protocol, upload sequence and report format were recovered
++ * from the Samsung Galaxy A11 (SM-A115F) stock kernel.
++ *
++ * The controller is part of the display driver IC and goes down with the panel
++ * (supplies and reset). With a "panel" phandle in the DT the driver follows the
++ * panel: it loads the firmware when the panel is enabled and stops when the
++ * panel is being disabled.
++ *
++ * Bus protocol (SPI mode 1). Every transfer sends byte 0 on its own, waits
++ * 30 us, then clocks the rest full duplex.
++ *   status:  tx 05 00, rx[1] = status. Idle when (status & 0x81) is 0 in the
++ *            boot ROM, 1 once the firmware runs.
++ *   command: tx c0, n | (read ? 0xa0 : 0), cmd..., [datalen_hi, datalen_lo
++ *            once the firmware runs]; n counts the bytes after the second.
++ *   data:    tx 3f, data... (write) or 3f + n+2 dummy bytes (read; the reply is
++ *            n data bytes and a little-endian CRC-16/0x8408 over them).
++ *            A read without a command is just the data phase: that is how the
++ *            touch frame is fetched.
++ */
++
++#include <linux/delay.h>
++#include <linux/firmware.h>
++#include <linux/gpio/consumer.h>
++#include <linux/input.h>
++#include <linux/input/mt.h>
++#include <linux/input/touchscreen.h>
++#include <linux/interrupt.h>
++#include <linux/module.h>
++#include <linux/mod_devicetable.h>
++#include <linux/mutex.h>
++#include <linux/of.h>
++#include <linux/slab.h>
++#include <linux/spi/spi.h>
++#include <linux/workqueue.h>
++
++#include <drm/drm_panel.h>
++
++#define FTS_DEFAULT_FW		"focaltech/ft8615_hlt_boe.bin"
++
++#define FTS_BOOT_ID		0x8719
++#define FTS_PRAM_MAX		0x10000
++#define FTS_PKT_LEN		4092
++#define FTS_BUF_LEN		(FTS_PKT_LEN + 16)
++
++#define FTS_CMD_STATUS		0x05
++#define FTS_CMD_HDR		0xc0
++#define FTS_CMD_DATA		0x3f
++#define FTS_BOOT_START		0x55
++#define FTS_BOOT_READ_ID	0x90
++#define FTS_BOOT_WRITE		0xae
++#define FTS_BOOT_ECC_CALC	0xcc
++#define FTS_BOOT_ECC_READ	0xcd
++#define FTS_BOOT_ECC_DONE	0xce
++#define FTS_BOOT_START_APP	0x08
++#define FTS_REG_CHIP_ID		0xa3
++#define FTS_REG_FW_VER		0xa6
++
++#define FTS_MAX_POINTS		10
++/*
++ * Touch frame, fetched with a bare data-phase read (no command): gesture id,
++ * point count (0xff: none), 6 bytes per point, then data this driver ignores.
++ */
++#define FTS_REPORT_LEN		90
++
++struct fts_data {
++	struct spi_device *spi;
++	struct input_dev *input;
++	struct gpio_desc *reset;
++	struct touchscreen_properties prop;
++	struct drm_panel_follower follower;
++	struct work_struct start_work;	/* (re)load the firmware, then enable the IRQ */
++	struct mutex lock;		/* bus access */
++	const u8 *fw;
++	size_t fw_len;
++	bool app;			/* firmware running (not boot ROM) */
++	bool irq_on;
++	u8 *tx;
++	u8 *rx;
++};
++
++static u16 fts_crc16(const u8 *buf, size_t len)
++{
++	u16 crc = 0xffff;
++	int b;
++
++	while (len--) {
++		crc ^= *buf++;
++		for (b = 0; b < 8; b++)
++			crc = crc & 1 ? (crc >> 1) ^ 0x8408 : crc >> 1;
++	}
++	return crc;
++}
++
++/* The checksum the boot ROM computes over RAM: 16-bit big-endian words, init 0. */
++static u16 fts_ecc(const u8 *buf, size_t len)
++{
++	u16 ecc = 0;
++	size_t i;
++	int b;
++
++	for (i = 0; i + 1 < len; i += 2) {
++		ecc ^= buf[i] << 8 | buf[i + 1];
++		for (b = 0; b < 16; b++)
++			ecc = ecc & 1 ? (ecc >> 1) ^ 0x8408 : ecc >> 1;
++	}
++	return ecc;
++}
++
++/* One bus transfer of ts->tx (len bytes); the reply lands in ts->rx. */
++static int fts_spi(struct fts_data *ts, unsigned int len)
++{
++	struct spi_transfer xfer[2] = {
++		{
++			.tx_buf = ts->tx,
++			.rx_buf = ts->rx,
++			.len = 1,
++			.delay = { .value = 30, .unit = SPI_DELAY_UNIT_USECS },
++		},
++		{
++			.tx_buf = ts->tx + 1,
++			.rx_buf = ts->rx + 1,
++			.len = len - 1,
++		},
++	};
++	int ret;
++
++	ret = spi_sync_transfer(ts->spi, xfer, len > 1 ? 2 : 1);
++	usleep_range(150, 200);
++	return ret;
++}
++
++static int fts_wait_idle(struct fts_data *ts)
++{
++	u8 want = ts->app ? 1 : 0;
++	int i, ret;
++
++	for (i = 0; i < 100; i++) {
++		ts->tx[0] = FTS_CMD_STATUS;
++		ts->tx[1] = 0;
++		ret = fts_spi(ts, 2);
++		if (ret)
++			return ret;
++		if ((ts->rx[1] & 0x81) == want)
++			return 0;
++	}
++	return -ETIMEDOUT;
++}
++
++static int fts_cmd(struct fts_data *ts, const u8 *cmd, unsigned int cmdlen,
++		   bool read, unsigned int datalen)
++{
++	unsigned int n = cmdlen + (ts->app ? 2 : 0);
++	int ret;
++
++	if (!cmdlen || n > 12)
++		return -EINVAL;
++
++	/* The stock driver ignores a busy controller here, and so do we. */
++	fts_wait_idle(ts);
++
++	ts->tx[0] = FTS_CMD_HDR;
++	ts->tx[1] = read ? 0xa0 | n : n;
++	memcpy(ts->tx + 2, cmd, cmdlen);
++	if (ts->app) {
++		ts->tx[2 + cmdlen] = datalen >> 8;
++		ts->tx[3 + cmdlen] = datalen;
++	}
++	ret = fts_spi(ts, n + 2);
++	if (ret)
++		return ret;
++	return fts_wait_idle(ts);
++}
++
++static int fts_write(struct fts_data *ts, const u8 *cmd, unsigned int cmdlen,
++		     const u8 *data, unsigned int len)
++{
++	int ret;
++
++	if (len > FTS_PKT_LEN)
++		return -EINVAL;
++	ret = fts_cmd(ts, cmd, cmdlen, false, len);
++	if (ret || !len)
++		return ret;
++	ts->tx[0] = FTS_CMD_DATA;
++	memcpy(ts->tx + 1, data, len);
++	return fts_spi(ts, len + 1);
++}
++
++static int fts_read(struct fts_data *ts, const u8 *cmd, unsigned int cmdlen,
++		    u8 *data, unsigned int len)
++{
++	u16 crc;
++	int ret;
++
++	if (len + 3 > FTS_BUF_LEN)
++		return -EINVAL;
++	if (cmdlen) {
++		ret = fts_cmd(ts, cmd, cmdlen, true, len);
++		if (ret)
++			return ret;
++	}
++	memset(ts->tx, 0, len + 3);
++	ts->tx[0] = FTS_CMD_DATA;
++	ret = fts_spi(ts, len + 3);
++	if (ret)
++		return ret;
++	crc = ts->rx[1 + len] | ts->rx[2 + len] << 8;
++	if (crc != fts_crc16(ts->rx + 1, len))
++		return -EIO;
++	memcpy(data, ts->rx + 1, len);
++	return 0;
++}
++
++static int fts_read_reg(struct fts_data *ts, u8 reg, u8 *val)
++{
++	return fts_read(ts, &reg, 1, val, 1);
++}
++
++static int fts_enter_boot(struct fts_data *ts)
++{
++	u8 cmd, id[2] = { 0 };
++	int i, j;
++
++	ts->app = false;
++	for (i = 0; i < 30; i++) {
++		gpiod_set_value_cansleep(ts->reset, 1);
++		usleep_range(1000, 2000);
++		gpiod_set_value_cansleep(ts->reset, 0);
++		msleep(8);
++
++		for (j = 0; j < 3; j++) {
++			cmd = FTS_BOOT_START;
++			if (fts_write(ts, &cmd, 1, NULL, 0))
++				continue;
++			msleep(8);
++			cmd = FTS_BOOT_READ_ID;
++			if (fts_read(ts, &cmd, 1, id, 2))
++				continue;
++			if ((id[0] << 8 | id[1]) == FTS_BOOT_ID)
++				return 0;
++		}
++	}
++	dev_err(&ts->spi->dev, "boot ROM not answering (last id %02x%02x)\n",
++		id[0], id[1]);
++	return -ENODEV;
++}
++
++static int fts_ecc_tp(struct fts_data *ts, u32 addr, u32 len, u16 *ecc)
++{
++	u8 cmd[7] = {
++		FTS_BOOT_ECC_CALC, addr >> 16, addr >> 8, addr,
++		len >> 16, len >> 8, len,
++	};
++	u8 val[2];
++	int i, ret;
++
++	ret = fts_write(ts, cmd, sizeof(cmd), NULL, 0);
++	if (ret)
++		return ret;
++	msleep(2);
++
++	for (i = 0; i < 100; i++) {
++		cmd[0] = FTS_BOOT_ECC_DONE;
++		ret = fts_read(ts, cmd, 1, val, 1);
++		if (!ret && val[0] == 0)
++			break;
++		usleep_range(1000, 1500);
++	}
++
++	cmd[0] = FTS_BOOT_ECC_READ;
++	ret = fts_read(ts, cmd, 1, val, 2);
++	if (ret)
++		return ret;
++	*ecc = val[0] << 8 | val[1];
++	return 0;
++}
++
++/* Reset the controller, upload the firmware to its RAM and start it. Lock held. */
++static int fts_load_fw(struct fts_data *ts)
++{
++	struct device *dev = &ts->spi->dev;
++	u8 cmd[6], ver = 0;
++	u16 ecc;
++	u32 off, n;
++	int ret;
++
++	ret = fts_enter_boot(ts);
++	if (ret)
++		return ret;
++
++	for (off = 0; off < ts->fw_len; off += n) {
++		n = min_t(u32, FTS_PKT_LEN, ts->fw_len - off);
++		cmd[0] = FTS_BOOT_WRITE;
++		cmd[1] = off >> 16;
++		cmd[2] = off >> 8;
++		cmd[3] = off;
++		cmd[4] = n >> 8;
++		cmd[5] = n;
++		ret = fts_write(ts, cmd, 6, ts->fw + off, n);
++		if (ret) {
++			dev_err(dev, "firmware write at 0x%x failed: %d\n", off, ret);
++			return ret;
++		}
++		usleep_range(3000, 3500);
++	}
++
++	ret = fts_ecc_tp(ts, 0, ts->fw_len, &ecc);
++	if (ret)
++		return ret;
++	if (ecc != fts_ecc(ts->fw, ts->fw_len)) {
++		dev_err(dev, "firmware checksum mismatch: chip %04x, host %04x\n",
++			ecc, fts_ecc(ts->fw, ts->fw_len));
++		return -EIO;
++	}
++
++	/*
++	 * Start the firmware. The status poll that follows the command already
++	 * sees the firmware (app-mode idle), so send it without the boot-mode wait.
++	 */
++	fts_wait_idle(ts);
++	ts->tx[0] = FTS_CMD_HDR;
++	ts->tx[1] = 1;
++	ts->tx[2] = FTS_BOOT_START_APP;
++	ret = fts_spi(ts, 3);
++	if (ret)
++		return ret;
++	ts->app = true;
++	ret = fts_wait_idle(ts);
++	if (ret) {
++		dev_err(dev, "firmware did not start\n");
++		return ret;
++	}
++
++	fts_read_reg(ts, FTS_REG_FW_VER, &ver);
++	dev_info(dev, "firmware loaded (%zu bytes), version 0x%02x\n", ts->fw_len, ver);
++	return 0;
++}
++
++static void fts_irq_off(struct fts_data *ts)
++{
++	if (ts->irq_on) {
++		disable_irq(ts->spi->irq);
++		ts->irq_on = false;
++	}
++}
++
++static void fts_start_work(struct work_struct *work)
++{
++	struct fts_data *ts = container_of(work, struct fts_data, start_work);
++	int ret;
++
++	fts_irq_off(ts);
++	mutex_lock(&ts->lock);
++	ret = fts_load_fw(ts);
++	mutex_unlock(&ts->lock);
++	if (ret) {
++		dev_err(&ts->spi->dev, "firmware load failed: %d\n", ret);
++		return;
++	}
++	enable_irq(ts->spi->irq);
++	ts->irq_on = true;
++}
++
++/* Stop: the panel (and the controller with it) is about to lose power. */
++static void fts_stop(struct fts_data *ts)
++{
++	cancel_work_sync(&ts->start_work);
++	fts_irq_off(ts);
++	mutex_lock(&ts->lock);
++	ts->app = false;
++	mutex_unlock(&ts->lock);
++
++	/* Release any contacts still down. */
++	input_mt_sync_frame(ts->input);
++	input_sync(ts->input);
++}
++
++static int fts_panel_enabled(struct drm_panel_follower *follower)
++{
++	struct fts_data *ts = container_of(follower, struct fts_data, follower);
++
++	schedule_work(&ts->start_work);
++	return 0;
++}
++
++static int fts_panel_disabling(struct drm_panel_follower *follower)
++{
++	struct fts_data *ts = container_of(follower, struct fts_data, follower);
++
++	fts_stop(ts);
++	return 0;
++}
++
++static const struct drm_panel_follower_funcs fts_follower_funcs = {
++	.panel_enabled = fts_panel_enabled,
++	.panel_disabling = fts_panel_disabling,
++};
++
++static irqreturn_t fts_irq(int irq, void *dev_id)
++{
++	struct fts_data *ts = dev_id;
++	struct input_dev *input = ts->input;
++	u8 d[FTS_REPORT_LEN];
++	int i, ret;
++
++	mutex_lock(&ts->lock);
++	ret = ts->app ? fts_read(ts, NULL, 0, d, sizeof(d)) : -EAGAIN;
++	mutex_unlock(&ts->lock);
++	if (ret) {
++		dev_warn_ratelimited(&ts->spi->dev, "touch read failed: %d\n", ret);
++		return IRQ_HANDLED;
++	}
++
++	/* The firmware reports 0xef bytes when it has crashed. */
++	if (d[1] == 0xef && d[2] == 0xef && d[3] == 0xef) {
++		dev_warn(&ts->spi->dev, "firmware crashed, reloading\n");
++		schedule_work(&ts->start_work);
++		return IRQ_HANDLED;
++	}
++
++	for (i = 0; i < FTS_MAX_POINTS; i++) {
++		const u8 *p = &d[2 + 6 * i];
++		unsigned int id = p[2] >> 4, event = p[0] >> 6;
++		unsigned int x = (p[0] & 0x0f) << 8 | p[1];
++		unsigned int y = (p[2] & 0x0f) << 8 | p[3];
++		bool down = event == 0 || event == 2;	/* 0 down, 1 up, 2 contact */
++
++		if (id >= FTS_MAX_POINTS)
++			break;
++		input_mt_slot(input, id);
++		input_mt_report_slot_state(input, MT_TOOL_FINGER, down);
++		if (down)
++			touchscreen_report_pos(input, &ts->prop, x, y, true);
++	}
++	input_mt_sync_frame(input);
++	input_sync(input);
++	return IRQ_HANDLED;
++}
++
++static void fts_cancel_work(void *data)
++{
++	struct fts_data *ts = data;
++
++	cancel_work_sync(&ts->start_work);
++}
++
++static int fts_probe(struct spi_device *spi)
++{
++	struct device *dev = &spi->dev;
++	const struct firmware *fw;
++	const char *fw_name = FTS_DEFAULT_FW;
++	struct fts_data *ts;
++	u32 code_len;
++	int ret;
++
++	ts = devm_kzalloc(dev, sizeof(*ts), GFP_KERNEL);
++	if (!ts)
++		return -ENOMEM;
++	ts->spi = spi;
++	mutex_init(&ts->lock);
++	INIT_WORK(&ts->start_work, fts_start_work);
++	spi_set_drvdata(spi, ts);
++
++	spi->mode = SPI_MODE_1;
++	spi->bits_per_word = 8;
++	ret = spi_setup(spi);
++	if (ret)
++		return ret;
++
++	/* Wait for the panel before registering anything, so a deferral is cheap. */
++	if (drm_is_panel_follower(dev)) {
++		struct device_node *np = of_parse_phandle(dev->of_node, "panel", 0);
++		struct drm_panel *panel = of_drm_find_panel(np);
++
++		of_node_put(np);
++		if (IS_ERR(panel))
++			return dev_err_probe(dev, PTR_ERR(panel), "panel not ready\n");
++	}
++
++	ts->tx = devm_kzalloc(dev, FTS_BUF_LEN, GFP_KERNEL);
++	ts->rx = devm_kzalloc(dev, FTS_BUF_LEN, GFP_KERNEL);
++	if (!ts->tx || !ts->rx)
++		return -ENOMEM;
++
++	ts->reset = devm_gpiod_get(dev, "reset", GPIOD_OUT_LOW);
++	if (IS_ERR(ts->reset))
++		return dev_err_probe(dev, PTR_ERR(ts->reset), "no reset gpio\n");
++
++	of_property_read_string(dev->of_node, "firmware-name", &fw_name);
++	ret = request_firmware(&fw, fw_name, dev);
++	if (ret)
++		return dev_err_probe(dev, ret, "cannot load %s\n", fw_name);
++
++	/* Header at 0x100: RAM code length and its complement, big endian. */
++	ret = -EINVAL;
++	if (fw->size < 0x104)
++		goto bad_fw;
++	code_len = fw->data[0x100] << 8 | fw->data[0x101];
++	if ((code_len ^ (fw->data[0x102] << 8 | fw->data[0x103])) != 0xffff ||
++	    code_len < 0x120 || code_len > FTS_PRAM_MAX || code_len > fw->size)
++		goto bad_fw;
++	ts->fw = devm_kmemdup(dev, fw->data, code_len, GFP_KERNEL);
++	ts->fw_len = code_len;
++	release_firmware(fw);
++	if (!ts->fw)
++		return -ENOMEM;
++
++	ts->input = devm_input_allocate_device(dev);
++	if (!ts->input)
++		return -ENOMEM;
++	ts->input->name = "FocalTech FT8615 Touchscreen";
++	ts->input->id.bustype = BUS_SPI;
++	input_set_abs_params(ts->input, ABS_MT_POSITION_X, 0, 719, 0, 0);
++	input_set_abs_params(ts->input, ABS_MT_POSITION_Y, 0, 1559, 0, 0);
++	touchscreen_parse_properties(ts->input, true, &ts->prop);
++	ret = input_mt_init_slots(ts->input, FTS_MAX_POINTS,
++				  INPUT_MT_DIRECT | INPUT_MT_DROP_UNUSED);
++	if (ret)
++		return ret;
++	ret = input_register_device(ts->input);
++	if (ret)
++		return ret;
++
++	/* Enabled once the firmware runs. */
++	ret = devm_request_threaded_irq(dev, spi->irq, NULL, fts_irq,
++					IRQF_ONESHOT | IRQF_NO_AUTOEN,
++					"focaltech-ft8615", ts);
++	if (ret)
++		return ret;
++
++	if (drm_is_panel_follower(dev)) {
++		/* Calls fts_panel_enabled() right away if the panel is on. */
++		ts->follower.funcs = &fts_follower_funcs;
++		ret = devm_drm_panel_add_follower(dev, &ts->follower);
++		if (ret)
++			return ret;
++	} else {
++		schedule_work(&ts->start_work);
++	}
++
++	/* Runs first on removal, before the follower and IRQ are released. */
++	return devm_add_action_or_reset(dev, fts_cancel_work, ts);
++
++bad_fw:
++	dev_err(dev, "%s: bad firmware header\n", fw_name);
++	release_firmware(fw);
++	return ret;
++}
++
++static const struct of_device_id fts_of_match[] = {
++	{ .compatible = "focaltech,ft8615" },
++	{ }
++};
++MODULE_DEVICE_TABLE(of, fts_of_match);
++
++static const struct spi_device_id fts_spi_ids[] = {
++	{ "ft8615" },
++	{ }
++};
++MODULE_DEVICE_TABLE(spi, fts_spi_ids);
++
++static struct spi_driver fts_driver = {
++	.driver = {
++		.name = "focaltech-ft8615",
++		.of_match_table = fts_of_match,
++	},
++	.id_table = fts_spi_ids,
++	.probe = fts_probe,
++};
++module_spi_driver(fts_driver);
++
++MODULE_DESCRIPTION("FocalTech FT8615 SPI touchscreen driver");
++MODULE_LICENSE("GPL");
++MODULE_FIRMWARE(FTS_DEFAULT_FW);
+-- 
+2.47.3
+
+
+From f6a22e5a74deb573bad631de0bfb506fa1318f0d Mon Sep 17 00:00:00 2001
+From: a11-port <a11-port@localhost>
+Date: Mon, 7 Dec 2026 23:52:28 +0500
+Subject: [PATCH 10/27] arm64: dts: qcom: sdm450-samsung-a11q: factory
+ Bluetooth and Wi-Fi addresses
+
+Take both from the Samsung /efs (sec_efs partition). Bluetooth needs
+local-bd-address or it stays unconfigured. With local-mac-address,
+wcn36xx starts with the factory MAC, so iwd no longer races udev to
+bring up an interface with a zero address.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts | 13 +++++++++++++
+ 1 file changed, 13 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts b/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
+index d57f79c59..400cded9b 100644
+--- a/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
++++ b/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
+@@ -340,6 +340,19 @@ &wcnss_ctrl {
+ 	firmware-name = "qcom/msm8953/samsung/a11q/WCNSS_qcom_wlan_nv.bin";
+ };
+ 
++/*
++ * Factory addresses from the Samsung /efs (sec_efs partition): bluetooth/bt_addr and
++ * wifi/.mac.info. Without them Bluetooth stays unconfigured and wcn36xx reports a zero MAC.
++ * They are specific to this phone.
++ */
++&wcnss_bt {
++	local-bd-address = [01 00 00 00 00 02];	/* dummy 02:00:00:00:00:01, little endian: use your own */
++};
++
++&wcnss_wifi {
++	local-mac-address = [02 00 00 00 00 02];	/* dummy: use your own */
++};
++
+ &wcnss_iris {
+ 	compatible = "qcom,wcn3620";
+ 	vddxo-supply = <&pm8953_l7>;
+-- 
+2.47.3
+
+
+From 51841a5c02d9260fa482a64fd1291fa701c198e8 Mon Sep 17 00:00:00 2001
+From: a11-port <a11-port@localhost>
+Date: Tue, 8 Dec 2026 00:12:26 +0500
+Subject: [PATCH 11/27] arm64: dts: qcom: sdm450-samsung-a11q: point the GPU at
+ its zap shader
+
+The Adreno 506 zap shader is signed for this phone; it ships in NON-HLOS
+(image/a506_zap.mdt). Load it from the device firmware directory.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts b/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
+index 400cded9b..a8e15a0de 100644
+--- a/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
++++ b/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
+@@ -365,6 +365,14 @@ &wcnss_iris {
+  * Display: BOE FT8165 720x1560 video mode panel on DSI0, 3 lanes, backlight over DCS.
+  * Its +/-5.5 V bias (PMI632 LCDB) has no mainline driver; the bootloader leaves it on.
+  */
++/*
++ * Adreno 506: a530_pm4/pfp microcode from the vendor partition, and the zap shader
++ * (signed for this phone) from NON-HLOS.
++ */
++&gpu_zap_shader {
++	firmware-name = "qcom/msm8953/samsung/a11q/a506_zap.mdt";
++};
++
+ &mdss {
+ 	status = "okay";
+ };
+-- 
+2.47.3
+
+
+From 13d02a8d099b13b91d297770c38a96cc7b49d619 Mon Sep 17 00:00:00 2001
+From: a11-port <a11-port@localhost>
+Date: Tue, 8 Dec 2026 00:47:51 +0500
+Subject: [PATCH 12/27] arm64: dts: qcom: sdm450-samsung-a11q: enable audio
+
+Boot the ADSP with the signed firmware from the stock modem image and
+enable the internal PM8953 analog codec and the msm8953 QDSP6 sound
+card. The loudspeaker is driven by the PMIC class-D output (RX3 -> SPK),
+the earpiece by EAR and the 3.5 mm jack by HPHL/HPHR; the main mic is
+ADC1 on Tertiary MI2S. Jack detection settings follow the stock tree.
+
+No external speaker amplifier answers on this board, even though the
+stock tree lists TAS2562, AW882xx and AW87359 nodes for other SKUs.
+
+Also build i2c-dev for bus probing.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../boot/dts/qcom/sdm450-samsung-a11q.dts     | 40 +++++++++++++++++++
+ arch/arm64/configs/a11q.config                |  1 +
+ 2 files changed, 41 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts b/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
+index a8e15a0de..c56dae68c 100644
+--- a/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
++++ b/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
+@@ -442,3 +442,43 @@ touchscreen@0 {
+ 		pinctrl-names = "default";
+ 	};
+ };
++
++/*
++ * Audio. The ADSP (signed firmware from NON-HLOS) runs the QDSP6 audio services.
++ * The internal codec (PM8953 analog + LPASS digital) drives the earpiece, the
++ * headset and the mics over PDM. The speaker amp hangs off I2C 2 and Quinary MI2S.
++ */
++&lpass {
++	firmware-name = "qcom/msm8953/samsung/a11q/adsp.mdt";
++	status = "okay";
++};
++
++&wcd_codec {
++	/* Stock: qcom,msm-mbhc-hphl-swh = <1>, qcom,msm-mbhc-gnd-swh = <1>. */
++	qcom,hphl-jack-type-normally-open;
++	qcom,gnd-jack-type-normally-open;
++	qcom,mbhc-vthreshold-high = <75 150 237 450 500>;
++	qcom,mbhc-vthreshold-low = <75 150 237 450 500>;
++	qcom,micbias1-ext-cap;
++
++	vdd-cdc-io-supply = <&pm8953_l5>;
++	vdd-cdc-tx-rx-cx-supply = <&pm8953_s4>;
++	vdd-micbias-supply = <&pm8953_l13>;
++
++	status = "okay";
++};
++
++&sound_card {
++	model = "samsung-a11";
++
++	pinctrl-0 = <&cdc_pdm_lines_default
++		     &cdc_pdm_lines_2_default
++		     &cdc_pdm_comp_lines_default>;
++	pinctrl-1 = <&cdc_pdm_lines_sleep
++		     &cdc_pdm_lines_2_sleep
++		     &cdc_pdm_comp_lines_sleep>;
++	pinctrl-names = "default", "sleep";
++
++	status = "okay";
++};
++
+diff --git a/arch/arm64/configs/a11q.config b/arch/arm64/configs/a11q.config
+index 4004275e2..176d058e4 100644
+--- a/arch/arm64/configs/a11q.config
++++ b/arch/arm64/configs/a11q.config
+@@ -68,3 +68,4 @@ CONFIG_SECURITY_LANDLOCK=y
+ # Display: MDSS/DSI with the BOE FT8165 panel
+ CONFIG_DRM_PANEL_BOE_FT8165=m
+ CONFIG_TOUCHSCREEN_FOCALTECH_FT8615=m
++CONFIG_I2C_CHARDEV=m
+-- 
+2.47.3
+
+
+From 06f63b4602d2acee4b8d24c653c68ae4678ea0d9 Mon Sep 17 00:00:00 2001
+From: a11-port <a11-port@localhost>
+Date: Tue, 8 Dec 2026 15:24:09 +0500
+Subject: [PATCH 13/27] arm64: dts: qcom: sdm450-samsung-a11q: bias headset mic
+ like stock
+
+The stock tree powers the headset mic (AMIC2) from the internal
+MICBIAS2. With the external bias the mic still works but picks up
+about 5 dB less.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts b/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
+index c56dae68c..eb3356989 100644
+--- a/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
++++ b/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
+@@ -471,6 +471,11 @@ &wcd_codec {
+ &sound_card {
+ 	model = "samsung-a11";
+ 
++	/* As stock: the headset mic (AMIC2) is biased from the internal MICBIAS2. */
++	audio-routing = "AMIC1", "MIC BIAS External1",
++			"AMIC2", "MIC BIAS Internal2",
++			"AMIC3", "MIC BIAS External1";
++
+ 	pinctrl-0 = <&cdc_pdm_lines_default
+ 		     &cdc_pdm_lines_2_default
+ 		     &cdc_pdm_comp_lines_default>;
+-- 
+2.47.3
+
+
+From 8d32ea67762e41a3e9db8fef32a5a433273537af Mon Sep 17 00:00:00 2001
+From: a11-port <a11-port@localhost>
+Date: Tue, 8 Dec 2026 16:30:09 +0500
+Subject: [PATCH 14/27] arm64: dts: qcom: sdm450-samsung-a11q: enable the modem
+
+Enable the MPSS remoteproc with the MBA and modem images from the
+stock modem partition (signed for this phone). The modem registers on
+LTE, exposes its QMI services over QRTR, and mobile data goes through
+the IPA v2.6 lite driver, which ModemManager drives as qcom-soc with
+a QMAP mux link on rmnet_ipa0.
+
+Build the IPA v2 lite driver and the rpmsg WWAN control ports.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts | 9 +++++++++
+ arch/arm64/configs/a11q.config                   | 4 ++++
+ 2 files changed, 13 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts b/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
+index eb3356989..363aacfea 100644
+--- a/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
++++ b/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
+@@ -411,6 +411,15 @@ &mdss_dsi0_phy {
+ 	status = "okay";
+ };
+ 
++&mpss {
++	firmware-name = "qcom/msm8953/samsung/a11q/mba.mbn",
++			"qcom/msm8953/samsung/a11q/modem.mdt";
++	mss-supply = <&pm8953_s1>;
++	pll-supply = <&pm8953_l7>;
++
++	status = "okay";
++};
++
+ /*
+  * "reboot download" enters Samsung Download (Odin) mode: the sec_debug restart
+  * table of the stock kernel maps "download" to PON reason 0x15.
+diff --git a/arch/arm64/configs/a11q.config b/arch/arm64/configs/a11q.config
+index 176d058e4..e58ba166f 100644
+--- a/arch/arm64/configs/a11q.config
++++ b/arch/arm64/configs/a11q.config
+@@ -69,3 +69,7 @@ CONFIG_SECURITY_LANDLOCK=y
+ CONFIG_DRM_PANEL_BOE_FT8165=m
+ CONFIG_TOUCHSCREEN_FOCALTECH_FT8615=m
+ CONFIG_I2C_CHARDEV=m
++
++# Modem
++CONFIG_RPMSG_WWAN_CTRL=m
++CONFIG_QCOM_IPA2_LITE=m
+-- 
+2.47.3
+
+
+From f061ab58c85a351b24d87e5e6ff0d75171c5e5ce Mon Sep 17 00:00:00 2001
+From: a11-port <a11-port@localhost>
+Date: Wed, 9 Dec 2026 15:08:06 +0500
+Subject: [PATCH 15/27] power: supply: qcom_smbx: add PMI632 (SMB5) support
+
+The SMB5 charger in PMI632 keeps the SMB2 register blocks, but some
+status bits moved, the ICL and power-path status registers sit in the
+DCDC block, and currents and float voltage use different steps (50 mA,
+and 10 mV from 3.6 V). Add a generation field, an SMB5 init sequence
+following the vendor driver's PMI632 path, and SMB5 versions of status,
+health, input current limit and battery limit programming.
+
+Type-C is left to the existing PMI632 Type-C driver.
+
+Also pet the watchdog at the charger's own address.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ drivers/power/supply/Kconfig     |   4 +-
+ drivers/power/supply/qcom_smbx.c | 308 ++++++++++++++++++++++++++++---
+ 2 files changed, 287 insertions(+), 25 deletions(-)
+
+diff --git a/drivers/power/supply/Kconfig b/drivers/power/supply/Kconfig
+index 5fbe15717..e63d2aab6 100644
+--- a/drivers/power/supply/Kconfig
++++ b/drivers/power/supply/Kconfig
+@@ -1163,13 +1163,13 @@ config BATTERY_UG3105
+ 	  limited to reporting capacity only.
+ 
+ config CHARGER_QCOM_SMB2
+-	tristate "Qualcomm PMI8998 PMIC charger driver"
++	tristate "Qualcomm PMI8998 and PMI632 PMIC charger driver"
+ 	depends on MFD_SPMI_PMIC
+ 	depends on IIO
+ 	help
+ 	  Say Y here to enable the Qualcomm PMIC Charger driver. This
+ 	  adds support for the SMB2 switch mode battery charger found
+-	  in PMI8998 and related PMICs.
++	  in PMI8998 and related PMICs, and the SMB5 charger in PMI632.
+ 
+ config FUEL_GAUGE_MM8013
+ 	tristate "Mitsumi MM8013 fuel gauge driver"
+diff --git a/drivers/power/supply/qcom_smbx.c b/drivers/power/supply/qcom_smbx.c
+index bf2e2ccc4..7129c4232 100644
+--- a/drivers/power/supply/qcom_smbx.c
++++ b/drivers/power/supply/qcom_smbx.c
+@@ -5,7 +5,8 @@
+  * Author: Casey Connolly <casey.connolly@linaro.org>
+  *
+  * This driver is for the switch-mode battery charger and boost
+- * hardware found in pmi8998 and related PMICs.
++ * hardware found in pmi8998 and related PMICs (SMB2), and in pmi632
++ * (SMB5).
+  */
+ 
+ #include <linux/bits.h>
+@@ -345,6 +346,30 @@
+ #define STAT_FUNCTION_CFG_BIT				BIT(1)
+ #define STAT_IRQ_PULSING_EN_BIT				BIT(0)
+ 
++/*
++ * SMB5 (pmi632) differences. The register blocks are laid out the same,
++ * but a few status bits moved and the DCDC block replaced part of MISC.
++ */
++#define SMB5_BAT_OV_BIT					BIT(1)	/* STATUS_2 */
++#define SMB5_BAT_TEMP_STATUS_HOT_SOFT_BIT		BIT(5)	/* STATUS_7 */
++#define SMB5_BAT_TEMP_STATUS_COLD_SOFT_BIT		BIT(4)
++#define SMB5_BAT_TEMP_STATUS_TOO_HOT_BIT		BIT(3)
++#define SMB5_BAT_TEMP_STATUS_TOO_COLD_BIT		BIT(2)
++
++#define SMB5_ICL_STATUS					0x107
++#define SMB5_POWER_PATH_STATUS				0x10B
++#define SMB5_BC1P2_SRC_DETECT_BIT			BIT(3)	/* USBIN_OPTIONS_1_CFG */
++#define SMB5_AICL_CMD					0x644
++#define SMB5_RERUN_AICL_BIT				BIT(0)
++
++/* pmi632 steps currents by 50mA and float voltage by 10mV from 3.6V */
++#define SMB5_CURRENT_SCALE_FACTOR			50000
++#define SMB5_CURRENT_MAX_UA				3000000
++#define SMB5_FV_MIN_UV					3600000
++#define SMB5_FV_MAX_UV					4800000
++#define SMB5_FV_STEP_UV					10000
++#define SMB5_DEFAULT_FCC_UA				1000000
++
+ #define SDP_CURRENT_UA					500000
+ #define CDP_CURRENT_UA					1500000
+ #define DCP_CURRENT_UA					1500000
+@@ -354,6 +379,23 @@
+ #define CURRENT_SCALE_FACTOR				25000
+ /* clang-format on */
+ 
++enum smb_generation {
++	SMB2,
++	SMB5,
++};
++
++/* BATTERY_CHARGER_STATUS_1 on SMB5 */
++enum smb5_charger_status {
++	SMB5_INHIBIT_CHARGE = 0,
++	SMB5_TRICKLE_CHARGE,
++	SMB5_PRE_CHARGE,
++	SMB5_FULLON_CHARGE,
++	SMB5_TAPER_CHARGE,
++	SMB5_TERMINATE_CHARGE,
++	SMB5_PAUSE_CHARGE,
++	SMB5_DISABLE_CHARGE,
++};
++
+ enum charger_status {
+ 	TRICKLE_CHARGE = 0,
+ 	PRE_CHARGE,
+@@ -371,12 +413,20 @@ struct smb_init_register {
+ 	u8 val;
+ };
+ 
++struct smb_match_data {
++	const char *name;
++	enum smb_generation gen;
++	const struct smb_init_register *init_seq;
++	size_t init_seq_len;
++};
++
+ /**
+  * struct smb_chip - smb chip structure
+  * @dev:		Device reference for power_supply
+  * @name:		The platform device name
+  * @base:		Base address for smb registers
+  * @regmap:		Register map
++ * @gen:		Charger generation (SMB2 or SMB5)
+  * @batt_info:		Battery data from DT
+  * @status_change_work: Worker to handle plug/unplug events
+  * @cable_irq:		USB plugin IRQ
+@@ -390,6 +440,7 @@ struct smb_chip {
+ 	const char *name;
+ 	unsigned int base;
+ 	struct regmap *regmap;
++	enum smb_generation gen;
+ 	struct power_supply_battery_info *batt_info;
+ 
+ 	struct delayed_work status_change_work;
+@@ -419,7 +470,9 @@ static int smb_get_prop_usb_online(struct smb_chip *chip, int *val)
+ 	unsigned int stat;
+ 	int rc;
+ 
+-	rc = regmap_read(chip->regmap, chip->base + POWER_PATH_STATUS, &stat);
++	rc = regmap_read(chip->regmap, chip->base +
++			 (chip->gen == SMB5 ? SMB5_POWER_PATH_STATUS :
++					      POWER_PATH_STATUS), &stat);
+ 	if (rc < 0) {
+ 		dev_err(chip->dev, "Couldn't read power path status: %d\n", rc);
+ 		return rc;
+@@ -474,6 +527,43 @@ static int smb_apsd_get_charger_type(struct smb_chip *chip, int *val)
+ 	return 0;
+ }
+ 
++static int smb5_get_prop_status(struct smb_chip *chip, int *val)
++{
++	unsigned char stat[2];
++	int rc;
++
++	rc = regmap_bulk_read(chip->regmap,
++			      chip->base + BATTERY_CHARGER_STATUS_1, &stat, 2);
++	if (rc < 0) {
++		dev_err(chip->dev, "Failed to read charging status ret=%d\n",
++			rc);
++		return rc;
++	}
++
++	if (stat[1] & SMB5_BAT_OV_BIT) {
++		*val = POWER_SUPPLY_STATUS_NOT_CHARGING;
++		return 0;
++	}
++
++	switch (stat[0] & BATTERY_CHARGER_STATUS_MASK) {
++	case SMB5_TRICKLE_CHARGE:
++	case SMB5_PRE_CHARGE:
++	case SMB5_FULLON_CHARGE:
++	case SMB5_TAPER_CHARGE:
++		*val = POWER_SUPPLY_STATUS_CHARGING;
++		break;
++	case SMB5_TERMINATE_CHARGE:
++	case SMB5_INHIBIT_CHARGE:
++		*val = POWER_SUPPLY_STATUS_FULL;
++		break;
++	default:
++		*val = POWER_SUPPLY_STATUS_NOT_CHARGING;
++		break;
++	}
++
++	return 0;
++}
++
+ static int smb_get_prop_status(struct smb_chip *chip, int *val)
+ {
+ 	unsigned char stat[2];
+@@ -486,6 +576,9 @@ static int smb_get_prop_status(struct smb_chip *chip, int *val)
+ 		return rc;
+ 	}
+ 
++	if (chip->gen == SMB5)
++		return smb5_get_prop_status(chip, val);
++
+ 	rc = regmap_bulk_read(chip->regmap,
+ 			      chip->base + BATTERY_CHARGER_STATUS_1, &stat, 2);
+ 	if (rc < 0) {
+@@ -525,17 +618,58 @@ static int smb_get_prop_status(struct smb_chip *chip, int *val)
+ static inline int smb_get_current_limit(struct smb_chip *chip,
+ 					 unsigned int *val)
+ {
+-	int rc = regmap_read(chip->regmap, chip->base + ICL_STATUS, val);
++	int rc;
+ 
++	if (chip->gen == SMB5) {
++		rc = regmap_read(chip->regmap, chip->base + SMB5_ICL_STATUS, val);
++		if (rc >= 0)
++			*val *= SMB5_CURRENT_SCALE_FACTOR;
++		return rc;
++	}
++
++	rc = regmap_read(chip->regmap, chip->base + ICL_STATUS, val);
+ 	if (rc >= 0)
+ 		*val *= CURRENT_SCALE_FACTOR;
+ 	return rc;
+ }
+ 
++static int smb5_set_current_limit(struct smb_chip *chip, unsigned int val)
++{
++	int rc;
++
++	val = min_t(unsigned int, val, SMB5_CURRENT_MAX_UA);
++	rc = regmap_write(chip->regmap, chip->base + USBIN_CURRENT_LIMIT_CFG,
++			  val / SMB5_CURRENT_SCALE_FACTOR);
++	if (rc < 0)
++		return rc;
++
++	/*
++	 * Take the limit from USBIN_CURRENT_LIMIT_CFG rather than the USB 2.0
++	 * / 3.0 mode bits, and keep it after APSD or Type-C detection.
++	 */
++	rc = regmap_update_bits(chip->regmap, chip->base + USBIN_ICL_OPTIONS,
++				USBIN_MODE_CHG_BIT, USBIN_MODE_CHG_BIT);
++	if (rc < 0)
++		return rc;
++
++	rc = regmap_update_bits(chip->regmap, chip->base + USBIN_LOAD_CFG,
++				ICL_OVERRIDE_AFTER_APSD_BIT,
++				ICL_OVERRIDE_AFTER_APSD_BIT);
++	if (rc < 0)
++		return rc;
++
++	/* Let AICL find the highest current the source can take */
++	return regmap_write(chip->regmap, chip->base + SMB5_AICL_CMD,
++			    SMB5_RERUN_AICL_BIT);
++}
++
+ static int smb_set_current_limit(struct smb_chip *chip, unsigned int val)
+ {
+ 	unsigned char val_raw;
+ 
++	if (chip->gen == SMB5)
++		return smb5_set_current_limit(chip, val);
++
+ 	if (val > 4800000) {
+ 		dev_err(chip->dev,
+ 			"Can't set current limit higher than 4800000uA");
+@@ -620,11 +754,42 @@ static int smb_get_iio_chan(struct smb_chip *chip, struct iio_channel *chan,
+ 	return iio_read_channel_processed(chan, val);
+ }
+ 
++static int smb5_get_prop_health(struct smb_chip *chip, int *val)
++{
++	unsigned char stat[7];
++	int rc;
++
++	rc = regmap_bulk_read(chip->regmap,
++			      chip->base + BATTERY_CHARGER_STATUS_1, &stat, 7);
++	if (rc < 0) {
++		dev_err(chip->dev, "Couldn't read charger status rc=%d\n", rc);
++		return rc;
++	}
++
++	if (stat[1] & SMB5_BAT_OV_BIT)	/* STATUS_2 */
++		*val = POWER_SUPPLY_HEALTH_OVERVOLTAGE;
++	else if (stat[6] & SMB5_BAT_TEMP_STATUS_TOO_COLD_BIT)	/* STATUS_7 */
++		*val = POWER_SUPPLY_HEALTH_COLD;
++	else if (stat[6] & SMB5_BAT_TEMP_STATUS_TOO_HOT_BIT)
++		*val = POWER_SUPPLY_HEALTH_OVERHEAT;
++	else if (stat[6] & SMB5_BAT_TEMP_STATUS_COLD_SOFT_BIT)
++		*val = POWER_SUPPLY_HEALTH_COOL;
++	else if (stat[6] & SMB5_BAT_TEMP_STATUS_HOT_SOFT_BIT)
++		*val = POWER_SUPPLY_HEALTH_WARM;
++	else
++		*val = POWER_SUPPLY_HEALTH_GOOD;
++
++	return 0;
++}
++
+ static int smb_get_prop_health(struct smb_chip *chip, int *val)
+ {
+ 	int rc;
+ 	unsigned int stat;
+ 
++	if (chip->gen == SMB5)
++		return smb5_get_prop_health(chip, val);
++
+ 	rc = regmap_read(chip->regmap, chip->base + BATTERY_CHARGER_STATUS_2,
+ 			 &stat);
+ 	if (rc < 0) {
+@@ -727,7 +892,8 @@ static irqreturn_t smb_handle_batt_overvoltage(int irq, void *data)
+ 	regmap_read(chip->regmap, chip->base + BATTERY_CHARGER_STATUS_2,
+ 		    &status);
+ 
+-	if (status & CHARGER_ERROR_STATUS_BAT_OV_BIT) {
++	if (status & (chip->gen == SMB5 ? SMB5_BAT_OV_BIT :
++					  CHARGER_ERROR_STATUS_BAT_OV_BIT)) {
+ 		/* The hardware stops charging automatically */
+ 		dev_err(chip->dev, "battery overvoltage detected\n");
+ 		power_supply_changed(chip->chg_psy);
+@@ -764,7 +930,7 @@ static irqreturn_t smb_handle_wdog_bark(int irq, void *data)
+ 
+ 	power_supply_changed(chip->chg_psy);
+ 
+-	rc = regmap_write(chip->regmap, BARK_BITE_WDOG_PET,
++	rc = regmap_write(chip->regmap, chip->base + BARK_BITE_WDOG_PET,
+ 			  BARK_BITE_WDOG_PET_BIT);
+ 	if (rc < 0)
+ 		dev_err(chip->dev, "Couldn't pet the dog rc=%d\n", rc);
+@@ -786,8 +952,36 @@ static const struct power_supply_desc smb_psy_desc = {
+ 	.property_is_writeable = smb_property_is_writable,
+ };
+ 
++/* Init sequence for SMB5, derived from the vendor driver's pmi632 path */
++static const struct smb_init_register smb5_init_seq[] = {
++	/* Take power from USB */
++	{ .addr = USBIN_CMD_IL, .mask = USBIN_SUSPEND_BIT, .val = 0 },
++	/* BC1.2 charger type detection, no HVDCP */
++	{ .addr = USBIN_OPTIONS_1_CFG,
++	  .mask = SMB5_BC1P2_SRC_DETECT_BIT | HVDCP_EN_BIT,
++	  .val = SMB5_BC1P2_SRC_DETECT_BIT },
++	/* Treat a charger with floating data lines as a 500mA USB port */
++	{ .addr = USBIN_OPTIONS_2_CFG,
++	  .mask = FLOAT_OPTIONS_MASK,
++	  .val = FORCE_FLOAT_SDP_CFG_BIT },
++	/* Enable charging */
++	{ .addr = CHARGING_ENABLE_CMD,
++	  .mask = CHARGING_ENABLE_CMD_BIT,
++	  .val = CHARGING_ENABLE_CMD_BIT },
++	/* Disable watchdog */
++	{ .addr = WD_CFG,
++	  .mask = WATCHDOG_TRIGGER_AFP_EN_BIT | WDOG_TIMER_EN_ON_PLUGIN_BIT |
++		  BARK_WDOG_INT_EN_BIT,
++	  .val = 0 },
++	/* AICL with periodic rerun, no suspend on input collapse */
++	{ .addr = USBIN_AICL_OPTIONS_CFG,
++	  .mask = SUSPEND_ON_COLLAPSE_USBIN_BIT | USBIN_AICL_RERUN_EN_BIT |
++		  USBIN_AICL_ADC_EN_BIT | USBIN_AICL_EN_BIT,
++	  .val = USBIN_AICL_RERUN_EN_BIT | USBIN_AICL_EN_BIT },
++};
++
+ /* Init sequence derived from vendor downstream driver */
+-static const struct smb_init_register smb_init_seq[] = {
++static const struct smb_init_register smb2_init_seq[] = {
+ 	{ .addr = AICL_RERUN_TIME_CFG, .mask = AICL_RERUN_TIME_MASK, .val = 0 },
+ 	/*
+ 	 * By default configure us as an upstream facing port
+@@ -889,17 +1083,39 @@ static const struct smb_init_register smb_init_seq[] = {
+ 	  .val = 1000000 / CURRENT_SCALE_FACTOR },
+ };
+ 
+-static int smb_init_hw(struct smb_chip *chip)
++static const struct smb_match_data pmi8998_match_data = {
++	.name = "pmi8998",
++	.gen = SMB2,
++	.init_seq = smb2_init_seq,
++	.init_seq_len = ARRAY_SIZE(smb2_init_seq),
++};
++
++static const struct smb_match_data pm660_match_data = {
++	.name = "pm660",
++	.gen = SMB2,
++	.init_seq = smb2_init_seq,
++	.init_seq_len = ARRAY_SIZE(smb2_init_seq),
++};
++
++static const struct smb_match_data pmi632_match_data = {
++	.name = "pmi632",
++	.gen = SMB5,
++	.init_seq = smb5_init_seq,
++	.init_seq_len = ARRAY_SIZE(smb5_init_seq),
++};
++
++static int smb_init_hw(struct smb_chip *chip,
++		       const struct smb_match_data *data)
+ {
++	const struct smb_init_register *seq = data->init_seq;
+ 	int rc, i;
+ 
+-	for (i = 0; i < ARRAY_SIZE(smb_init_seq); i++) {
++	for (i = 0; i < data->init_seq_len; i++) {
+ 		dev_dbg(chip->dev, "%d: Writing 0x%02x to 0x%02x\n", i,
+-			smb_init_seq[i].val, smb_init_seq[i].addr);
++			seq[i].val, seq[i].addr);
+ 		rc = regmap_update_bits(chip->regmap,
+-					chip->base + smb_init_seq[i].addr,
+-					smb_init_seq[i].mask,
+-					smb_init_seq[i].val);
++					chip->base + seq[i].addr,
++					seq[i].mask, seq[i].val);
+ 		if (rc < 0)
+ 			return dev_err_probe(chip->dev, rc,
+ 					     "%s: init command %d failed\n",
+@@ -909,6 +1125,38 @@ static int smb_init_hw(struct smb_chip *chip)
+ 	return 0;
+ }
+ 
++static int smb5_set_battery_limits(struct smb_chip *chip)
++{
++	struct power_supply_battery_info *info = chip->batt_info;
++	int fv = info->voltage_max_design_uv;
++	int fcc = info->constant_charge_current_max_ua;
++	int rc;
++
++	if (fv < SMB5_FV_MIN_UV)
++		return dev_err_probe(chip->dev, -EINVAL,
++				     "battery voltage-max-design-microvolt missing\n");
++	fv = min(fv, SMB5_FV_MAX_UV);
++
++	if (fcc <= 0)
++		fcc = SMB5_DEFAULT_FCC_UA;
++	fcc = min(fcc, SMB5_CURRENT_MAX_UA);
++
++	rc = regmap_write(chip->regmap, chip->base + FLOAT_VOLTAGE_CFG,
++			  (fv - SMB5_FV_MIN_UV) / SMB5_FV_STEP_UV);
++	if (rc < 0)
++		return dev_err_probe(chip->dev, rc, "Couldn't set vbat max\n");
++
++	rc = regmap_write(chip->regmap, chip->base + FAST_CHARGE_CURRENT_CFG,
++			  fcc / SMB5_CURRENT_SCALE_FACTOR);
++	if (rc < 0)
++		return dev_err_probe(chip->dev, rc,
++				     "Couldn't set fast charge current\n");
++
++	dev_info(chip->dev, "float voltage %d uV, charge current %d uA\n",
++		 fv, fcc);
++	return 0;
++}
++
+ static int smb_init_irq(struct smb_chip *chip, int *irq, const char *name,
+ 			 irqreturn_t (*handler)(int irq, void *data))
+ {
+@@ -934,6 +1182,7 @@ static int smb_init_irq(struct smb_chip *chip, int *irq, const char *name,
+ static int smb_probe(struct platform_device *pdev)
+ {
+ 	struct power_supply_config supply_config = {};
++	const struct smb_match_data *data;
+ 	struct power_supply_desc *desc;
+ 	struct smb_chip *chip;
+ 	int rc, irq;
+@@ -945,6 +1194,11 @@ static int smb_probe(struct platform_device *pdev)
+ 	chip->dev = &pdev->dev;
+ 	chip->name = pdev->name;
+ 
++	data = device_get_match_data(chip->dev);
++	if (!data)
++		return -ENODEV;
++	chip->gen = data->gen;
++
+ 	chip->regmap = dev_get_regmap(pdev->dev.parent, NULL);
+ 	if (!chip->regmap)
+ 		return dev_err_probe(chip->dev, -ENODEV,
+@@ -966,7 +1220,7 @@ static int smb_probe(struct platform_device *pdev)
+ 				     "Couldn't get usbin_i IIO channel\n");
+ 	}
+ 
+-	rc = smb_init_hw(chip);
++	rc = smb_init_hw(chip, data);
+ 	if (rc < 0)
+ 		return rc;
+ 
+@@ -978,8 +1232,7 @@ static int smb_probe(struct platform_device *pdev)
+ 		return -ENOMEM;
+ 	memcpy(desc, &smb_psy_desc, sizeof(smb_psy_desc));
+ 	desc->name =
+-		devm_kasprintf(chip->dev, GFP_KERNEL, "%s-charger",
+-			       (const char *)device_get_match_data(chip->dev));
++		devm_kasprintf(chip->dev, GFP_KERNEL, "%s-charger", data->name);
+ 	if (!desc->name)
+ 		return -ENOMEM;
+ 
+@@ -1000,11 +1253,19 @@ static int smb_probe(struct platform_device *pdev)
+ 		return dev_err_probe(chip->dev, rc,
+ 				     "Failed to init status change work\n");
+ 
+-	rc = (chip->batt_info->voltage_max_design_uv - 3487500) / 7500 + 1;
+-	rc = regmap_update_bits(chip->regmap, chip->base + FLOAT_VOLTAGE_CFG,
+-				FLOAT_VOLTAGE_SETTING_MASK, rc);
+-	if (rc < 0)
+-		return dev_err_probe(chip->dev, rc, "Couldn't set vbat max\n");
++	if (chip->gen == SMB5) {
++		rc = smb5_set_battery_limits(chip);
++		if (rc < 0)
++			return rc;
++	} else {
++		rc = (chip->batt_info->voltage_max_design_uv - 3487500) / 7500 + 1;
++		rc = regmap_update_bits(chip->regmap,
++					chip->base + FLOAT_VOLTAGE_CFG,
++					FLOAT_VOLTAGE_SETTING_MASK, rc);
++		if (rc < 0)
++			return dev_err_probe(chip->dev, rc,
++					     "Couldn't set vbat max\n");
++	}
+ 
+ 	rc = smb_init_irq(chip, &irq, "bat-ov", smb_handle_batt_overvoltage);
+ 	if (rc < 0)
+@@ -1038,8 +1299,9 @@ static int smb_probe(struct platform_device *pdev)
+ }
+ 
+ static const struct of_device_id smb_match_id_table[] = {
+-	{ .compatible = "qcom,pmi8998-charger", .data = "pmi8998" },
+-	{ .compatible = "qcom,pm660-charger", .data = "pm660" },
++	{ .compatible = "qcom,pmi8998-charger", .data = &pmi8998_match_data },
++	{ .compatible = "qcom,pm660-charger", .data = &pm660_match_data },
++	{ .compatible = "qcom,pmi632-charger", .data = &pmi632_match_data },
+ 	{ /* sentinal */ }
+ };
+ MODULE_DEVICE_TABLE(of, smb_match_id_table);
+@@ -1055,5 +1317,5 @@ static struct platform_driver qcom_spmi_smb = {
+ module_platform_driver(qcom_spmi_smb);
+ 
+ MODULE_AUTHOR("Casey Connolly <casey.connolly@linaro.org>");
+-MODULE_DESCRIPTION("Qualcomm SMB2 Charger Driver");
++MODULE_DESCRIPTION("Qualcomm SMB2/SMB5 Charger Driver");
+ MODULE_LICENSE("GPL");
+-- 
+2.47.3
+
+
+From cfd565c8edbea3f74daaadb63390c1790abf8a2d Mon Sep 17 00:00:00 2001
+From: a11-port <a11-port@localhost>
+Date: Wed, 9 Dec 2026 15:08:06 +0500
+Subject: [PATCH 16/27] power: supply: add Qualcomm PMI632 QG battery monitor
+
+The QGauge block in PMI632 measures battery voltage and current on its
+own. Report those, and estimate the state of charge by counting charge
+from a starting point read off the battery OCV table, with the voltage
+drop over the internal resistance taken out. The charger reporting a
+full battery sets the count to full.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ drivers/power/supply/Kconfig          |   9 +
+ drivers/power/supply/Makefile         |   1 +
+ drivers/power/supply/qcom_pmi632_qg.c | 390 ++++++++++++++++++++++++++
+ 3 files changed, 400 insertions(+)
+ create mode 100644 drivers/power/supply/qcom_pmi632_qg.c
+
+diff --git a/drivers/power/supply/Kconfig b/drivers/power/supply/Kconfig
+index e63d2aab6..557780b23 100644
+--- a/drivers/power/supply/Kconfig
++++ b/drivers/power/supply/Kconfig
+@@ -1171,6 +1171,15 @@ config CHARGER_QCOM_SMB2
+ 	  adds support for the SMB2 switch mode battery charger found
+ 	  in PMI8998 and related PMICs, and the SMB5 charger in PMI632.
+ 
++config BATTERY_QCOM_PMI632_QG
++	tristate "Qualcomm PMI632 QG battery monitor"
++	depends on MFD_SPMI_PMIC
++	help
++	  Say Y here to enable the battery monitor for the QGauge block of
++	  the Qualcomm PMI632 PMIC. It reports battery voltage and current,
++	  and estimates the state of charge by counting charge from the
++	  battery open-circuit voltage.
++
+ config FUEL_GAUGE_MM8013
+ 	tristate "Mitsumi MM8013 fuel gauge driver"
+ 	depends on I2C
+diff --git a/drivers/power/supply/Makefile b/drivers/power/supply/Makefile
+index 767aa1340..b817bc00f 100644
+--- a/drivers/power/supply/Makefile
++++ b/drivers/power/supply/Makefile
+@@ -131,6 +131,7 @@ obj-$(CONFIG_BATTERY_SURFACE)	+= surface_battery.o
+ obj-$(CONFIG_CHARGER_SURFACE)	+= surface_charger.o
+ obj-$(CONFIG_BATTERY_UG3105)	+= ug3105_battery.o
+ obj-$(CONFIG_CHARGER_QCOM_SMB2)	+= qcom_smbx.o
++obj-$(CONFIG_BATTERY_QCOM_PMI632_QG)	+= qcom_pmi632_qg.o
+ obj-$(CONFIG_FUEL_GAUGE_MM8013)	+= mm8013.o
+ obj-$(CONFIG_MACSMC_POWER)	+= macsmc-power.o
+ obj-$(CONFIG_CHARGER_MAX77759)	+= max77759_charger.o
+diff --git a/drivers/power/supply/qcom_pmi632_qg.c b/drivers/power/supply/qcom_pmi632_qg.c
+new file mode 100644
+index 000000000..641cf9f6b
+--- /dev/null
++++ b/drivers/power/supply/qcom_pmi632_qg.c
+@@ -0,0 +1,390 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/*
++ * Battery monitor for the "QGauge" (QG) block of the Qualcomm PMI632 PMIC.
++ *
++ * The QG hardware measures battery voltage and current by itself. The
++ * vendor driver builds a full fuel-gauge model on top of that; this driver
++ * keeps it simple. It reports the measured voltage and current, and tracks
++ * the state of charge by counting charge from a starting point read off the
++ * battery's open-circuit-voltage (OCV) table, corrected for the voltage drop
++ * across the battery's internal resistance.
++ */
++
++#include <linux/bits.h>
++#include <linux/devm-helpers.h>
++#include <linux/ktime.h>
++#include <linux/math64.h>
++#include <linux/minmax.h>
++#include <linux/module.h>
++#include <linux/mutex.h>
++#include <linux/of.h>
++#include <linux/platform_device.h>
++#include <linux/power_supply.h>
++#include <linux/regmap.h>
++#include <linux/workqueue.h>
++
++#define QG_STATUS1			0x08
++#define QG_OK_BIT			BIT(7)
++#define QG_BATTERY_PRESENT_BIT		BIT(0)
++
++#define QG_LAST_ADC_V			0xc0
++#define QG_LAST_ADC_I			0xc2
++#define QG_LAST_BURST_AVG_I		0xc6
++
++/* ADC codes: 194.637 uV and 152.588 uA per LSB. Current is negative when charging. */
++#define QG_UV_PER_KLSB			194637
++#define QG_UA_PER_KLSB			152588
++
++#define QG_POLL_MS			5000
++#define QG_DEFAULT_RBAT_UOHM		200000
++#define QG_OCV_TEMP_C			25
++
++struct qg_chip {
++	struct device *dev;
++	struct regmap *regmap;
++	unsigned int base;
++	struct power_supply *psy;
++	struct power_supply_battery_info *info;
++	struct delayed_work work;
++	struct mutex lock;	/* protects the coulomb counter below */
++
++	s64 charge_uams;	/* remaining charge, in uA * ms */
++	s64 full_uams;		/* design capacity, in uA * ms */
++	int last_ua;		/* last current sample, positive when charging */
++	ktime_t last_time;
++	bool counting;
++};
++
++static int qg_read_u16(struct qg_chip *qg, unsigned int reg, u16 *val)
++{
++	__le16 raw;
++	int ret;
++
++	ret = regmap_bulk_read(qg->regmap, qg->base + reg, &raw, sizeof(raw));
++	if (ret)
++		return ret;
++
++	*val = le16_to_cpu(raw);
++	return 0;
++}
++
++static int qg_read_voltage(struct qg_chip *qg, int *uv)
++{
++	u16 raw;
++	int ret;
++
++	ret = qg_read_u16(qg, QG_LAST_ADC_V, &raw);
++	if (ret)
++		return ret;
++
++	*uv = div_u64((u64)raw * QG_UV_PER_KLSB, 1000);
++	return 0;
++}
++
++/* Battery current in uA, positive when charging (the hardware uses the opposite sign). */
++static int qg_read_current(struct qg_chip *qg, unsigned int reg, int *ua)
++{
++	u16 raw;
++	int ret;
++
++	ret = qg_read_u16(qg, reg, &raw);
++	if (ret)
++		return ret;
++
++	*ua = -(int)div_s64((s64)(s16)raw * QG_UA_PER_KLSB, 1000);
++	return 0;
++}
++
++static int qg_rbat_uohm(struct qg_chip *qg)
++{
++	int r = qg->info->factory_internal_resistance_uohm;
++
++	return r > 0 ? r : QG_DEFAULT_RBAT_UOHM;
++}
++
++/* Estimate the open-circuit voltage from the loaded voltage and current. */
++static int qg_estimate_ocv(struct qg_chip *qg, int *ocv_uv)
++{
++	int uv, ua, ret;
++
++	ret = qg_read_voltage(qg, &uv);
++	if (ret)
++		return ret;
++
++	ret = qg_read_current(qg, QG_LAST_BURST_AVG_I, &ua);
++	if (ret)
++		return ret;
++
++	/* Charging current raises the terminal voltage above the OCV. */
++	*ocv_uv = uv - (int)div_s64((s64)ua * qg_rbat_uohm(qg), 1000000);
++	return 0;
++}
++
++static int qg_supplier_status(struct qg_chip *qg)
++{
++	union power_supply_propval val;
++
++	if (!power_supply_am_i_supplied(qg->psy))
++		return POWER_SUPPLY_STATUS_DISCHARGING;
++
++	if (power_supply_get_property_from_supplier(qg->psy,
++						    POWER_SUPPLY_PROP_STATUS,
++						    &val))
++		return POWER_SUPPLY_STATUS_UNKNOWN;
++
++	return val.intval;
++}
++
++/* Called with qg->lock held. */
++static void qg_seed_from_ocv(struct qg_chip *qg)
++{
++	int ocv, pct;
++
++	if (qg_estimate_ocv(qg, &ocv))
++		return;
++
++	pct = power_supply_batinfo_ocv2cap(qg->info, ocv, QG_OCV_TEMP_C);
++	if (pct < 0)
++		return;
++
++	qg->charge_uams = div_s64(qg->full_uams * pct, 100);
++	qg->counting = true;
++	dev_info(qg->dev, "estimated OCV %d uV, starting at %d%%\n", ocv, pct);
++}
++
++static void qg_update(struct qg_chip *qg)
++{
++	ktime_t now = ktime_get_boottime();
++	int ua;
++
++	if (qg_read_current(qg, QG_LAST_BURST_AVG_I, &ua))
++		return;
++
++	mutex_lock(&qg->lock);
++
++	if (!qg->counting) {
++		qg_seed_from_ocv(qg);
++	} else {
++		s64 dt_ms = ktime_ms_delta(now, qg->last_time);
++
++		/* Trapezoidal integration between the two samples */
++		qg->charge_uams += div_s64(((s64)qg->last_ua + ua) * dt_ms, 2);
++	}
++
++	/* The charger knows best when the battery is full. */
++	if (qg_supplier_status(qg) == POWER_SUPPLY_STATUS_FULL)
++		qg->charge_uams = qg->full_uams;
++
++	qg->charge_uams = clamp(qg->charge_uams, 0LL, qg->full_uams);
++	qg->last_ua = ua;
++	qg->last_time = now;
++
++	mutex_unlock(&qg->lock);
++}
++
++static int qg_capacity(struct qg_chip *qg)
++{
++	int pct;
++
++	mutex_lock(&qg->lock);
++	pct = qg->counting ? (int)div64_s64(qg->charge_uams * 100 +
++					    qg->full_uams / 2, qg->full_uams) : -1;
++	mutex_unlock(&qg->lock);
++
++	return pct;
++}
++
++static void qg_work(struct work_struct *work)
++{
++	struct qg_chip *qg = container_of(work, struct qg_chip, work.work);
++	int old;
++
++	/* Not ready until probe has read the battery info */
++	if (!READ_ONCE(qg->full_uams))
++		return;
++
++	old = qg_capacity(qg);
++
++	qg_update(qg);
++
++	if (qg_capacity(qg) != old)
++		power_supply_changed(qg->psy);
++
++	schedule_delayed_work(&qg->work, msecs_to_jiffies(QG_POLL_MS));
++}
++
++static void qg_external_power_changed(struct power_supply *psy)
++{
++	struct qg_chip *qg = power_supply_get_drvdata(psy);
++
++	mod_delayed_work(system_wq, &qg->work, 0);
++	power_supply_changed(psy);
++}
++
++static const enum power_supply_property qg_properties[] = {
++	POWER_SUPPLY_PROP_STATUS,
++	POWER_SUPPLY_PROP_PRESENT,
++	POWER_SUPPLY_PROP_TECHNOLOGY,
++	POWER_SUPPLY_PROP_VOLTAGE_NOW,
++	POWER_SUPPLY_PROP_VOLTAGE_OCV,
++	POWER_SUPPLY_PROP_VOLTAGE_MAX_DESIGN,
++	POWER_SUPPLY_PROP_VOLTAGE_MIN_DESIGN,
++	POWER_SUPPLY_PROP_CURRENT_NOW,
++	POWER_SUPPLY_PROP_CAPACITY,
++	POWER_SUPPLY_PROP_CHARGE_NOW,
++	POWER_SUPPLY_PROP_CHARGE_FULL,
++	POWER_SUPPLY_PROP_CHARGE_FULL_DESIGN,
++};
++
++static int qg_get_property(struct power_supply *psy,
++			   enum power_supply_property psp,
++			   union power_supply_propval *val)
++{
++	struct qg_chip *qg = power_supply_get_drvdata(psy);
++	unsigned int stat;
++	int ret;
++
++	if (!READ_ONCE(qg->full_uams))
++		return -EAGAIN;
++
++	switch (psp) {
++	case POWER_SUPPLY_PROP_STATUS:
++		val->intval = qg_supplier_status(qg);
++		return 0;
++	case POWER_SUPPLY_PROP_PRESENT:
++		ret = regmap_read(qg->regmap, qg->base + QG_STATUS1, &stat);
++		if (ret)
++			return ret;
++		val->intval = !!(stat & QG_BATTERY_PRESENT_BIT);
++		return 0;
++	case POWER_SUPPLY_PROP_TECHNOLOGY:
++		val->intval = POWER_SUPPLY_TECHNOLOGY_LION;
++		return 0;
++	case POWER_SUPPLY_PROP_VOLTAGE_NOW:
++		return qg_read_voltage(qg, &val->intval);
++	case POWER_SUPPLY_PROP_VOLTAGE_OCV:
++		return qg_estimate_ocv(qg, &val->intval);
++	case POWER_SUPPLY_PROP_VOLTAGE_MAX_DESIGN:
++		val->intval = qg->info->voltage_max_design_uv;
++		return 0;
++	case POWER_SUPPLY_PROP_VOLTAGE_MIN_DESIGN:
++		val->intval = qg->info->voltage_min_design_uv;
++		return 0;
++	case POWER_SUPPLY_PROP_CURRENT_NOW:
++		return qg_read_current(qg, QG_LAST_ADC_I, &val->intval);
++	case POWER_SUPPLY_PROP_CAPACITY:
++		val->intval = qg_capacity(qg);
++		return val->intval < 0 ? -EAGAIN : 0;
++	case POWER_SUPPLY_PROP_CHARGE_NOW:
++		mutex_lock(&qg->lock);
++		val->intval = div_s64(qg->charge_uams, 3600 * 1000);
++		mutex_unlock(&qg->lock);
++		return 0;
++	case POWER_SUPPLY_PROP_CHARGE_FULL:
++	case POWER_SUPPLY_PROP_CHARGE_FULL_DESIGN:
++		val->intval = qg->info->charge_full_design_uah;
++		return 0;
++	default:
++		return -EINVAL;
++	}
++}
++
++static const struct power_supply_desc qg_psy_desc = {
++	.name = "pmi632-battery",
++	.type = POWER_SUPPLY_TYPE_BATTERY,
++	.properties = qg_properties,
++	.num_properties = ARRAY_SIZE(qg_properties),
++	.get_property = qg_get_property,
++	.external_power_changed = qg_external_power_changed,
++};
++
++static int qg_probe(struct platform_device *pdev)
++{
++	struct device *dev = &pdev->dev;
++	struct power_supply_config cfg = {};
++	struct qg_chip *qg;
++	unsigned int stat;
++	int ret;
++
++	qg = devm_kzalloc(dev, sizeof(*qg), GFP_KERNEL);
++	if (!qg)
++		return -ENOMEM;
++
++	qg->dev = dev;
++	mutex_init(&qg->lock);
++
++	qg->regmap = dev_get_regmap(dev->parent, NULL);
++	if (!qg->regmap)
++		return dev_err_probe(dev, -ENODEV, "failed to locate the regmap\n");
++
++	ret = device_property_read_u32(dev, "reg", &qg->base);
++	if (ret)
++		return dev_err_probe(dev, ret, "couldn't read base address\n");
++
++	ret = regmap_read(qg->regmap, qg->base + QG_STATUS1, &stat);
++	if (ret)
++		return dev_err_probe(dev, ret, "couldn't read status\n");
++	if (!(stat & QG_OK_BIT))
++		dev_warn(dev, "QG hardware not running (status 0x%02x)\n", stat);
++
++	ret = devm_delayed_work_autocancel(dev, &qg->work, qg_work);
++	if (ret)
++		return ret;
++
++	cfg.drv_data = qg;
++	cfg.fwnode = dev_fwnode(dev);
++	qg->psy = devm_power_supply_register(dev, &qg_psy_desc, &cfg);
++	if (IS_ERR(qg->psy))
++		return dev_err_probe(dev, PTR_ERR(qg->psy),
++				     "failed to register power supply\n");
++
++	ret = power_supply_get_battery_info(qg->psy, &qg->info);
++	if (ret)
++		return dev_err_probe(dev, ret, "failed to get battery info\n");
++
++	if (qg->info->charge_full_design_uah <= 0 || !qg->info->ocv_table[0])
++		return dev_err_probe(dev, -EINVAL,
++				     "battery needs a design capacity and an OCV table\n");
++
++	WRITE_ONCE(qg->full_uams,
++		   (s64)qg->info->charge_full_design_uah * 3600 * 1000);
++
++	platform_set_drvdata(pdev, qg);
++	schedule_delayed_work(&qg->work, 0);
++
++	return 0;
++}
++
++static int qg_resume(struct device *dev)
++{
++	struct qg_chip *qg = dev_get_drvdata(dev);
++
++	/* The current while suspended was not sampled: start over from the OCV. */
++	mutex_lock(&qg->lock);
++	qg->counting = false;
++	mutex_unlock(&qg->lock);
++	mod_delayed_work(system_wq, &qg->work, 0);
++
++	return 0;
++}
++
++static DEFINE_SIMPLE_DEV_PM_OPS(qg_pm_ops, NULL, qg_resume);
++
++static const struct of_device_id qg_match_table[] = {
++	{ .compatible = "qcom,pmi632-qg" },
++	{ }
++};
++MODULE_DEVICE_TABLE(of, qg_match_table);
++
++static struct platform_driver qg_driver = {
++	.probe = qg_probe,
++	.driver = {
++		.name = "qcom-pmi632-qg",
++		.of_match_table = qg_match_table,
++		.pm = pm_sleep_ptr(&qg_pm_ops),
++	},
++};
++module_platform_driver(qg_driver);
++
++MODULE_DESCRIPTION("Qualcomm PMI632 QG battery monitor");
++MODULE_LICENSE("GPL");
+-- 
+2.47.3
+
+
+From 97c15402900b04746fc3ac11291380ba55f8e1b0 Mon Sep 17 00:00:00 2001
+From: a11-port <a11-port@localhost>
+Date: Wed, 9 Dec 2026 15:08:06 +0500
+Subject: [PATCH 17/27] arm64: dts: qcom: sdm450-samsung-a11q: enable charging
+ and battery
+
+Add the PMI632 charger and QG nodes to pmi632.dtsi, and enable them on
+the A11 with its 4000 mAh battery. Limits and the 25 C OCV curve come
+from the stock battery profile; the charge current is the stock limit
+for 45-50 C, so it is safe without software temperature control.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ arch/arm64/boot/dts/qcom/pmi632.dtsi          | 25 +++++++++++
+ .../boot/dts/qcom/sdm450-samsung-a11q.dts     | 41 +++++++++++++++++++
+ arch/arm64/configs/a11q.config                |  4 ++
+ 3 files changed, 70 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/pmi632.dtsi b/arch/arm64/boot/dts/qcom/pmi632.dtsi
+index 8c899d148..7a1213965 100644
+--- a/arch/arm64/boot/dts/qcom/pmi632.dtsi
++++ b/arch/arm64/boot/dts/qcom/pmi632.dtsi
+@@ -44,6 +44,24 @@ pmic@2 {
+ 		#address-cells = <1>;
+ 		#size-cells = <0>;
+ 
++		pmi632_charger: charger@1000 {
++			compatible = "qcom,pmi632-charger";
++			reg = <0x1000>;
++			interrupts = <0x2 0x12 0x2 IRQ_TYPE_EDGE_BOTH>,
++				     <0x2 0x13 0x4 IRQ_TYPE_EDGE_BOTH>,
++				     <0x2 0x13 0x7 IRQ_TYPE_EDGE_RISING>,
++				     <0x2 0x16 0x1 IRQ_TYPE_EDGE_RISING>;
++			interrupt-names = "bat-ov",
++					  "usb-plugin",
++					  "usbin-icl-change",
++					  "wdog-bark";
++			io-channels = <&pmi632_adc ADC5_USB_IN_I>,
++				      <&pmi632_adc ADC5_USB_IN_V_16>;
++			io-channel-names = "usbin_i",
++					   "usbin_v";
++			status = "disabled";
++		};
++
+ 		pmi632_vbus: usb-vbus-regulator@1100 {
+ 			compatible = "qcom,pmi632-vbus-reg", "qcom,pm8150b-vbus-reg";
+ 			reg = <0x1100>;
+@@ -156,6 +174,13 @@ pmi632_adc_tm: adc-tm@3500 {
+ 			status = "disabled";
+ 		};
+ 
++		pmi632_qg: fuel-gauge@4800 {
++			compatible = "qcom,pmi632-qg";
++			reg = <0x4800>;
++			power-supplies = <&pmi632_charger>;
++			status = "disabled";
++		};
++
+ 		pmi632_pbs_client3: pbs@7400 {
+ 			compatible = "qcom,pmi632-pbs", "qcom,pbs";
+ 			reg = <0x7400>;
+diff --git a/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts b/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
+index 363aacfea..6f29ae8ef 100644
+--- a/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
++++ b/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
+@@ -23,6 +23,37 @@ aliases {
+ 		serial0 = &uart_0;
+ 	};
+ 
++	/*
++	 * 4000 mAh ATL cell, identified by its 150k ID resistor. Limits and
++	 * the 25 C OCV curve come from the stock battery profile. The charge
++	 * current is the stock limit for 45-50 C, so it stays safe without
++	 * software temperature control.
++	 */
++	battery: battery {
++		compatible = "simple-battery";
++		device-chemistry = "lithium-ion";
++		charge-full-design-microamp-hours = <4000000>;
++		voltage-min-design-microvolt = <3400000>;
++		voltage-max-design-microvolt = <4400000>;
++		constant-charge-current-max-microamp = <1400000>;
++		factory-internal-resistance-micro-ohms = <200000>;
++		ocv-capacity-celsius = <25>;
++		ocv-capacity-table-0 = <4387800 100  4365900 98  4341500 96  4317500 94
++						4293600 92  4269800 90  4246000 88  4222300 86
++						4199200 84  4176600 82  4154300 80  4132700 78
++						4111400 76  4090700 74  4070200 72  4050000 70
++						4029400 68  4009300 66  3992100 64  3978200 62
++						3963400 60  3943900 58  3922200 56  3903600 54
++						3887100 52  3872900 50  3861800 48  3852400 46
++						3843500 44  3835100 42  3827800 40  3821600 38
++						3816100 36  3811100 34  3806700 32  3802500 30
++						3798700 28  3794800 26  3788900 24  3779500 22
++						3768500 20  3757100 18  3744000 16  3727200 14
++						3713500 12  3705700 10  3703900 9  3702200 8
++						3700600 7  3691200 6  3658700 5  3612500 4
++						3552200 3  3468900 2  3336200 1  3000000 0>;
++	};
++
+ 	chosen {
+ 		#address-cells = <2>;
+ 		#size-cells = <2>;
+@@ -114,6 +145,16 @@ &pm8953_resin {
+ 	status = "okay";
+ };
+ 
++&pmi632_charger {
++	monitored-battery = <&battery>;
++	status = "okay";
++};
++
++&pmi632_qg {
++	monitored-battery = <&battery>;
++	status = "okay";
++};
++
+ &pmi632_typec {
+ 	status = "okay";
+ 
+diff --git a/arch/arm64/configs/a11q.config b/arch/arm64/configs/a11q.config
+index e58ba166f..42a446b42 100644
+--- a/arch/arm64/configs/a11q.config
++++ b/arch/arm64/configs/a11q.config
+@@ -73,3 +73,7 @@ CONFIG_I2C_CHARDEV=m
+ # Modem
+ CONFIG_RPMSG_WWAN_CTRL=m
+ CONFIG_QCOM_IPA2_LITE=m
++
++# Charging
++CONFIG_CHARGER_QCOM_SMB2=m
++CONFIG_BATTERY_QCOM_PMI632_QG=m
+-- 
+2.47.3
+
+
+From 8f54e6a71827a6dc54d65621daf6f2e152ed200d Mon Sep 17 00:00:00 2001
+From: a11-port <a11-port@localhost>
+Date: Wed, 9 Dec 2026 16:38:34 +0500
+Subject: [PATCH 18/27] iio: adc: qcom-spmi-adc5: add battery thermistor
+ channel
+
+Add ADC5_BAT_THERM_100K_PU, the battery thermistor with the internal
+100 kohm pull-up. Batteries use different NTCs, so report the voltage
+and leave the conversion to temperature to the battery driver.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ drivers/iio/adc/qcom-spmi-adc5.c | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/drivers/iio/adc/qcom-spmi-adc5.c b/drivers/iio/adc/qcom-spmi-adc5.c
+index af3c2f659..3f3e4c439 100644
+--- a/drivers/iio/adc/qcom-spmi-adc5.c
++++ b/drivers/iio/adc/qcom-spmi-adc5.c
+@@ -543,6 +543,9 @@ static const struct adc5_channels adc5_chans_pmic[ADC5_MAX_CHANNEL] = {
+ 					SCALE_HW_CALIB_DEFAULT)
+ 	[ADC5_XO_THERM_100K_PU]	= ADC5_CHAN_TEMP("xo_therm", 0,
+ 					SCALE_HW_CALIB_XOTHERM)
++	/* Battery NTCs vary: report the voltage, the consumer converts it */
++	[ADC5_BAT_THERM_100K_PU] = ADC5_CHAN_VOLT("bat_therm_100k_pu", 0,
++					SCALE_HW_CALIB_DEFAULT)
+ 	[ADC5_BAT_ID_100K_PU]	= ADC5_CHAN_TEMP("bat_id", 0,
+ 					SCALE_HW_CALIB_DEFAULT)
+ 	[ADC5_AMUX_THM1_100K_PU] = ADC5_CHAN_TEMP("amux_thm1_100k_pu", 0,
+-- 
+2.47.3
+
+
+From d0ed6a0be82236399012b9fe657bc149347b6cba Mon Sep 17 00:00:00 2001
+From: a11-port <a11-port@localhost>
+Date: Wed, 9 Dec 2026 16:38:34 +0500
+Subject: [PATCH 19/27] power: supply: core: read alert-range charge limits
+ from DT
+
+power_supply_battery_info already has charge current and voltage fields
+for the low and high alert temperature ranges, but they could only be
+set from board files. Read them from the battery node too.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../bindings/power/supply/battery.yaml           | 16 ++++++++++++++++
+ drivers/power/supply/power_supply_core.c         |  8 ++++++++
+ 2 files changed, 24 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/power/supply/battery.yaml b/Documentation/devicetree/bindings/power/supply/battery.yaml
+index 8ebf05d94..f3c486801 100644
+--- a/Documentation/devicetree/bindings/power/supply/battery.yaml
++++ b/Documentation/devicetree/bindings/power/supply/battery.yaml
+@@ -128,6 +128,22 @@ properties:
+       - description: alert when battery temperature is lower than this value
+       - description: alert when battery temperature is higher than this value
+ 
++  alert-low-temp-charge-current-microamp:
++    description: charging current to use while the battery temperature is
++      between the lower operating-range-celsius and alert-celsius limits
++
++  alert-low-temp-charge-voltage-microvolt:
++    description: charging voltage to use while the battery temperature is
++      between the lower operating-range-celsius and alert-celsius limits
++
++  alert-high-temp-charge-current-microamp:
++    description: charging current to use while the battery temperature is
++      between the upper alert-celsius and operating-range-celsius limits
++
++  alert-high-temp-charge-voltage-microvolt:
++    description: charging voltage to use while the battery temperature is
++      between the upper alert-celsius and operating-range-celsius limits
++
+   # The volt-drop* -properties describe voltage-drop for a battery, described
+   # as VDROP in:
+   # https://patentimages.storage.googleapis.com/6c/f5/17/c1d901c220f6a9/US20150032394A1.pdf
+diff --git a/drivers/power/supply/power_supply_core.c b/drivers/power/supply/power_supply_core.c
+index a446d3d08..15d37fcef 100644
+--- a/drivers/power/supply/power_supply_core.c
++++ b/drivers/power/supply/power_supply_core.c
+@@ -707,6 +707,14 @@ int power_supply_get_battery_info(struct power_supply *psy,
+ 			     &info->constant_charge_voltage_max_uv);
+ 	fwnode_property_read_u32(fwnode, "factory-internal-resistance-micro-ohms",
+ 			     &info->factory_internal_resistance_uohm);
++	fwnode_property_read_u32(fwnode, "alert-low-temp-charge-current-microamp",
++			     &info->alert_low_temp_charge_current_ua);
++	fwnode_property_read_u32(fwnode, "alert-low-temp-charge-voltage-microvolt",
++			     &info->alert_low_temp_charge_voltage_uv);
++	fwnode_property_read_u32(fwnode, "alert-high-temp-charge-current-microamp",
++			     &info->alert_high_temp_charge_current_ua);
++	fwnode_property_read_u32(fwnode, "alert-high-temp-charge-voltage-microvolt",
++			     &info->alert_high_temp_charge_voltage_uv);
+ 
+ 	if (!fwnode_property_read_u32_array(fwnode, "ambient-celsius",
+ 					    min_max, ARRAY_SIZE(min_max))) {
+-- 
+2.47.3
+
+
+From 032f87d9c34ebb4b302c6d4943198e15ca304777 Mon Sep 17 00:00:00 2001
+From: a11-port <a11-port@localhost>
+Date: Wed, 9 Dec 2026 16:38:34 +0500
+Subject: [PATCH 20/27] power: supply: qcom_smbx: let PMI632 charge current and
+ voltage be set
+
+Expose the SMB5 fast-charge current and float voltage as writable
+constant_charge_current and constant_charge_voltage, capped at the
+battery's limits, with the caps as the matching _max properties. A
+current of zero disables charging while the input keeps powering the
+system. The battery monitor uses this to follow battery temperature.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ drivers/power/supply/qcom_smbx.c | 108 +++++++++++++++++++++++++++++++
+ 1 file changed, 108 insertions(+)
+
+diff --git a/drivers/power/supply/qcom_smbx.c b/drivers/power/supply/qcom_smbx.c
+index 7129c4232..708d24acb 100644
+--- a/drivers/power/supply/qcom_smbx.c
++++ b/drivers/power/supply/qcom_smbx.c
+@@ -434,6 +434,8 @@ struct smb_match_data {
+  * @usb_in_i_chan:	USB_IN current measurement channel
+  * @usb_in_v_chan:	USB_IN voltage measurement channel
+  * @chg_psy:		Charger power supply instance
++ * @fcc_max_ua:		Highest charge current allowed by the battery (SMB5)
++ * @fv_max_uv:		Highest float voltage allowed by the battery (SMB5)
+  */
+ struct smb_chip {
+ 	struct device *dev;
+@@ -451,6 +453,9 @@ struct smb_chip {
+ 	struct iio_channel *usb_in_v_chan;
+ 
+ 	struct power_supply *chg_psy;
++
++	int fcc_max_ua;
++	int fv_max_uv;
+ };
+ 
+ static enum power_supply_property smb_properties[] = {
+@@ -465,6 +470,22 @@ static enum power_supply_property smb_properties[] = {
+ 	POWER_SUPPLY_PROP_USB_TYPE,
+ };
+ 
++static enum power_supply_property smb5_properties[] = {
++	POWER_SUPPLY_PROP_MANUFACTURER,
++	POWER_SUPPLY_PROP_MODEL_NAME,
++	POWER_SUPPLY_PROP_CURRENT_MAX,
++	POWER_SUPPLY_PROP_CURRENT_NOW,
++	POWER_SUPPLY_PROP_VOLTAGE_NOW,
++	POWER_SUPPLY_PROP_STATUS,
++	POWER_SUPPLY_PROP_HEALTH,
++	POWER_SUPPLY_PROP_ONLINE,
++	POWER_SUPPLY_PROP_USB_TYPE,
++	POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT,
++	POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT_MAX,
++	POWER_SUPPLY_PROP_CONSTANT_CHARGE_VOLTAGE,
++	POWER_SUPPLY_PROP_CONSTANT_CHARGE_VOLTAGE_MAX,
++};
++
+ static int smb_get_prop_usb_online(struct smb_chip *chip, int *val)
+ {
+ 	unsigned int stat;
+@@ -819,6 +840,71 @@ static int smb_get_prop_health(struct smb_chip *chip, int *val)
+ 	}
+ }
+ 
++/* Charge current, or 0 while charging is disabled */
++static int smb5_get_fcc(struct smb_chip *chip, int *val)
++{
++	unsigned int reg;
++	int rc;
++
++	rc = regmap_read(chip->regmap, chip->base + CHARGING_ENABLE_CMD, &reg);
++	if (rc < 0)
++		return rc;
++	if (!(reg & CHARGING_ENABLE_CMD_BIT)) {
++		*val = 0;
++		return 0;
++	}
++
++	rc = regmap_read(chip->regmap, chip->base + FAST_CHARGE_CURRENT_CFG, &reg);
++	if (rc < 0)
++		return rc;
++
++	*val = reg * SMB5_CURRENT_SCALE_FACTOR;
++	return 0;
++}
++
++/* A current below one step stops charging; the input stays powered. */
++static int smb5_set_fcc(struct smb_chip *chip, int val)
++{
++	int rc;
++
++	val = clamp(val, 0, chip->fcc_max_ua);
++	if (val < SMB5_CURRENT_SCALE_FACTOR)
++		return regmap_update_bits(chip->regmap,
++					  chip->base + CHARGING_ENABLE_CMD,
++					  CHARGING_ENABLE_CMD_BIT, 0);
++
++	rc = regmap_update_bits(chip->regmap,
++				chip->base + FAST_CHARGE_CURRENT_CFG, 0xff,
++				val / SMB5_CURRENT_SCALE_FACTOR);
++	if (rc < 0)
++		return rc;
++
++	return regmap_update_bits(chip->regmap, chip->base + CHARGING_ENABLE_CMD,
++				  CHARGING_ENABLE_CMD_BIT,
++				  CHARGING_ENABLE_CMD_BIT);
++}
++
++static int smb5_get_fv(struct smb_chip *chip, int *val)
++{
++	unsigned int reg;
++	int rc;
++
++	rc = regmap_read(chip->regmap, chip->base + FLOAT_VOLTAGE_CFG, &reg);
++	if (rc < 0)
++		return rc;
++
++	*val = SMB5_FV_MIN_UV + reg * SMB5_FV_STEP_UV;
++	return 0;
++}
++
++static int smb5_set_fv(struct smb_chip *chip, int val)
++{
++	val = clamp(val, SMB5_FV_MIN_UV, chip->fv_max_uv);
++
++	return regmap_update_bits(chip->regmap, chip->base + FLOAT_VOLTAGE_CFG,
++				  0xff, (val - SMB5_FV_MIN_UV) / SMB5_FV_STEP_UV);
++}
++
+ static int smb_get_property(struct power_supply *psy,
+ 			     enum power_supply_property psp,
+ 			     union power_supply_propval *val)
+@@ -848,6 +934,16 @@ static int smb_get_property(struct power_supply *psy,
+ 		return smb_get_prop_health(chip, &val->intval);
+ 	case POWER_SUPPLY_PROP_USB_TYPE:
+ 		return smb_apsd_get_charger_type(chip, &val->intval);
++	case POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT:
++		return smb5_get_fcc(chip, &val->intval);
++	case POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT_MAX:
++		val->intval = chip->fcc_max_ua;
++		return 0;
++	case POWER_SUPPLY_PROP_CONSTANT_CHARGE_VOLTAGE:
++		return smb5_get_fv(chip, &val->intval);
++	case POWER_SUPPLY_PROP_CONSTANT_CHARGE_VOLTAGE_MAX:
++		val->intval = chip->fv_max_uv;
++		return 0;
+ 	default:
+ 		dev_err(chip->dev, "invalid property: %d\n", psp);
+ 		return -EINVAL;
+@@ -866,6 +962,10 @@ static int smb_set_property(struct power_supply *psy,
+ 					  USBIN_SUSPEND_BIT, !val->intval);
+ 	case POWER_SUPPLY_PROP_CURRENT_MAX:
+ 		return smb_set_current_limit(chip, val->intval);
++	case POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT:
++		return smb5_set_fcc(chip, val->intval);
++	case POWER_SUPPLY_PROP_CONSTANT_CHARGE_VOLTAGE:
++		return smb5_set_fv(chip, val->intval);
+ 	default:
+ 		dev_err(chip->dev, "No setter for property: %d\n", psp);
+ 		return -EINVAL;
+@@ -878,6 +978,8 @@ static int smb_property_is_writable(struct power_supply *psy,
+ 	switch (psp) {
+ 	case POWER_SUPPLY_PROP_STATUS:
+ 	case POWER_SUPPLY_PROP_CURRENT_MAX:
++	case POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT:
++	case POWER_SUPPLY_PROP_CONSTANT_CHARGE_VOLTAGE:
+ 		return 1;
+ 	default:
+ 		return 0;
+@@ -1152,6 +1254,8 @@ static int smb5_set_battery_limits(struct smb_chip *chip)
+ 		return dev_err_probe(chip->dev, rc,
+ 				     "Couldn't set fast charge current\n");
+ 
++	chip->fv_max_uv = fv;
++	chip->fcc_max_ua = fcc;
+ 	dev_info(chip->dev, "float voltage %d uV, charge current %d uA\n",
+ 		 fv, fcc);
+ 	return 0;
+@@ -1231,6 +1335,10 @@ static int smb_probe(struct platform_device *pdev)
+ 	if (!desc)
+ 		return -ENOMEM;
+ 	memcpy(desc, &smb_psy_desc, sizeof(smb_psy_desc));
++	if (chip->gen == SMB5) {
++		desc->properties = smb5_properties;
++		desc->num_properties = ARRAY_SIZE(smb5_properties);
++	}
+ 	desc->name =
+ 		devm_kasprintf(chip->dev, GFP_KERNEL, "%s-charger", data->name);
+ 	if (!desc->name)
+-- 
+2.47.3
+
+
+From 8602046ef03369b9ca854c9dc484b46d15314637 Mon Sep 17 00:00:00 2001
+From: a11-port <a11-port@localhost>
+Date: Wed, 9 Dec 2026 16:38:34 +0500
+Subject: [PATCH 21/27] power: supply: qcom_pmi632_qg: add battery temperature
+ and charge limits
+
+Read the battery thermistor through the ADC and convert it with the
+beta equation, using the NTC resistance at 25 C and beta from DT.
+Report it as temp, and map the battery's operating-range-celsius and
+alert-celsius ranges to health. When the battery is cool or warm, set
+the alert-range charge current and voltage on the charger; outside the
+operating range stop charging. Moving back towards normal needs 1 C of
+margin. A charger that stops at a lowered warm voltage does not mean
+the battery is full.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ drivers/power/supply/Kconfig          |   9 +-
+ drivers/power/supply/qcom_pmi632_qg.c | 258 +++++++++++++++++++++++++-
+ 2 files changed, 261 insertions(+), 6 deletions(-)
+
+diff --git a/drivers/power/supply/Kconfig b/drivers/power/supply/Kconfig
+index 557780b23..db442ac6c 100644
+--- a/drivers/power/supply/Kconfig
++++ b/drivers/power/supply/Kconfig
+@@ -1173,12 +1173,13 @@ config CHARGER_QCOM_SMB2
+ 
+ config BATTERY_QCOM_PMI632_QG
+ 	tristate "Qualcomm PMI632 QG battery monitor"
+-	depends on MFD_SPMI_PMIC
++	depends on MFD_SPMI_PMIC && IIO
+ 	help
+ 	  Say Y here to enable the battery monitor for the QGauge block of
+-	  the Qualcomm PMI632 PMIC. It reports battery voltage and current,
+-	  and estimates the state of charge by counting charge from the
+-	  battery open-circuit voltage.
++	  the Qualcomm PMI632 PMIC. It reports battery voltage, current and
++	  temperature, estimates the state of charge by counting charge from
++	  the battery open-circuit voltage, and lowers the charge current and
++	  voltage when the battery is too cold or too warm.
+ 
+ config FUEL_GAUGE_MM8013
+ 	tristate "Mitsumi MM8013 fuel gauge driver"
+diff --git a/drivers/power/supply/qcom_pmi632_qg.c b/drivers/power/supply/qcom_pmi632_qg.c
+index 641cf9f6b..9f4d1ee66 100644
+--- a/drivers/power/supply/qcom_pmi632_qg.c
++++ b/drivers/power/supply/qcom_pmi632_qg.c
+@@ -8,10 +8,17 @@
+  * the state of charge by counting charge from a starting point read off the
+  * battery's open-circuit-voltage (OCV) table, corrected for the voltage drop
+  * across the battery's internal resistance.
++ *
++ * It also reads the battery thermistor and, when the battery node gives
++ * temperature ranges, lowers the charge current and voltage of its supplier
++ * (the PMI632 charger) as the battery gets cold or warm, and stops charging
++ * outside the operating range.
+  */
+ 
+ #include <linux/bits.h>
+ #include <linux/devm-helpers.h>
++#include <linux/iio/consumer.h>
++#include <linux/int_log.h>
+ #include <linux/ktime.h>
+ #include <linux/math64.h>
+ #include <linux/minmax.h>
+@@ -39,6 +46,24 @@
+ #define QG_DEFAULT_RBAT_UOHM		200000
+ #define QG_OCV_TEMP_C			25
+ 
++/*
++ * Thermistor: the ADC channel reads the voltage across the NTC, pulled up
++ * to 1.875 V through an internal resistor, as a ratio of that reference.
++ */
++#define QG_THERM_VREF_UV		1875000
++#define QG_THERM_DEFAULT_PULLUP_OHMS	100000
++#define QG_THERM_T0_MK			298150	/* 25 C, where the NTC has R25 */
++#define QG_TEMP_HYST_DECIDEGC		10
++
++enum qg_temp_zone {
++	QG_ZONE_COLD,		/* below the operating range: no charging */
++	QG_ZONE_COOL,		/* low alert range */
++	QG_ZONE_NORMAL,
++	QG_ZONE_WARM,		/* high alert range */
++	QG_ZONE_HOT,		/* above the operating range: no charging */
++	QG_ZONE_UNKNOWN,
++};
++
+ struct qg_chip {
+ 	struct device *dev;
+ 	struct regmap *regmap;
+@@ -53,6 +78,14 @@ struct qg_chip {
+ 	int last_ua;		/* last current sample, positive when charging */
+ 	ktime_t last_time;
+ 	bool counting;
++
++	struct iio_channel *therm_chan;	/* NULL if there is no thermistor */
++	u32 therm_pullup_ohms;
++	u32 therm_r25_ohms;
++	u32 therm_beta;
++	enum qg_temp_zone zone;		/* limits last applied to the charger */
++	bool fv_reduced;		/* float voltage is below the design maximum */
++	bool limits_stale;		/* re-apply limits at the next poll */
+ };
+ 
+ static int qg_read_u16(struct qg_chip *qg, unsigned int reg, u16 *val)
+@@ -135,6 +168,174 @@ static int qg_supplier_status(struct qg_chip *qg)
+ 	return val.intval;
+ }
+ 
++/*
++ * Battery temperature in tenths of a degree Celsius, from the NTC resistance
++ * with the beta equation: 1/T = 1/T0 + ln(R / R25) / B.
++ */
++static int qg_read_temp(struct qg_chip *qg, int *decidegc)
++{
++	s64 log2_q24, inv_t_pico;
++	u64 r_ohms;
++	int uv, ret;
++
++	if (!qg->therm_chan)
++		return -ENODATA;
++
++	ret = iio_read_channel_processed(qg->therm_chan, &uv);
++	if (ret < 0)
++		return ret;
++
++	/* Open (no battery) or shorted thermistor */
++	if (uv <= 0 || uv >= QG_THERM_VREF_UV - 1000)
++		return -ENODATA;
++
++	r_ohms = div_u64((u64)qg->therm_pullup_ohms * uv, QG_THERM_VREF_UV - uv);
++	if (!r_ohms || r_ohms > U32_MAX)
++		return -ENODATA;
++
++	/* log2(R / R25) in Q24, then ln() = log2() * ln(2) */
++	log2_q24 = (s64)intlog2(r_ohms) - intlog2(qg->therm_r25_ohms);
++	inv_t_pico = div_s64(1000000000000000LL, QG_THERM_T0_MK) +
++		     ((div_s64(log2_q24 * 693147180LL, qg->therm_beta) * 1000) >> 24);
++	if (inv_t_pico <= 0)
++		return -ERANGE;
++
++	/* T in mK, then to tenths of a degree Celsius */
++	*decidegc = div_s64(div64_s64(1000000000000000LL, inv_t_pico) - 273150, 100);
++	return 0;
++}
++
++static enum qg_temp_zone qg_zone_of(struct qg_chip *qg, int t)
++{
++	struct power_supply_battery_info *info = qg->info;
++
++	if (info->temp_min > INT_MIN && t < info->temp_min * 10)
++		return QG_ZONE_COLD;
++	if (info->temp_max < INT_MAX && t > info->temp_max * 10)
++		return QG_ZONE_HOT;
++	if (info->temp_alert_min > INT_MIN && t < info->temp_alert_min * 10)
++		return QG_ZONE_COOL;
++	if (info->temp_alert_max < INT_MAX && t > info->temp_alert_max * 10)
++		return QG_ZONE_WARM;
++	return QG_ZONE_NORMAL;
++}
++
++/* Moving back towards the normal range has to clear the boundary by 1 C. */
++static enum qg_temp_zone qg_next_zone(struct qg_chip *qg, int t)
++{
++	enum qg_temp_zone cur = qg->zone, z = qg_zone_of(qg, t), h;
++
++	if (cur < QG_ZONE_NORMAL && z > cur && z <= QG_ZONE_NORMAL) {
++		h = qg_zone_of(qg, t - QG_TEMP_HYST_DECIDEGC);
++		return h > cur ? h : cur;
++	}
++	if (cur > QG_ZONE_NORMAL && cur != QG_ZONE_UNKNOWN &&
++	    z < cur && z >= QG_ZONE_NORMAL) {
++		h = qg_zone_of(qg, t + QG_TEMP_HYST_DECIDEGC);
++		return h < cur ? h : cur;
++	}
++	return z;
++}
++
++static void qg_zone_limits(struct qg_chip *qg, enum qg_temp_zone zone,
++			   int *fcc_ua, int *fv_uv)
++{
++	struct power_supply_battery_info *info = qg->info;
++	int cur = -EINVAL, volt = -EINVAL;
++
++	/* INT_MAX lets the charger use its own maximum */
++	*fcc_ua = info->constant_charge_current_max_ua > 0 ?
++		  info->constant_charge_current_max_ua : INT_MAX;
++	*fv_uv = info->voltage_max_design_uv;
++
++	switch (zone) {
++	case QG_ZONE_COLD:
++	case QG_ZONE_HOT:
++		*fcc_ua = 0;
++		return;
++	case QG_ZONE_COOL:
++		cur = info->alert_low_temp_charge_current_ua;
++		volt = info->alert_low_temp_charge_voltage_uv;
++		break;
++	case QG_ZONE_WARM:
++		cur = info->alert_high_temp_charge_current_ua;
++		volt = info->alert_high_temp_charge_voltage_uv;
++		break;
++	default:
++		return;
++	}
++
++	if (cur >= 0)
++		*fcc_ua = min(*fcc_ua, cur);
++	if (volt > 0)
++		*fv_uv = min(*fv_uv, volt);
++}
++
++static int qg_apply_limits(struct qg_chip *qg, enum qg_temp_zone zone)
++{
++	union power_supply_propval val;
++	struct power_supply *chg;
++	int fcc, fv, ret;
++
++	chg = power_supply_get_by_reference(dev_fwnode(qg->dev), "power-supplies");
++	if (IS_ERR_OR_NULL(chg))
++		return chg ? PTR_ERR(chg) : -ENODEV;
++
++	qg_zone_limits(qg, zone, &fcc, &fv);
++
++	val.intval = fv;
++	ret = power_supply_set_property(chg,
++					POWER_SUPPLY_PROP_CONSTANT_CHARGE_VOLTAGE,
++					&val);
++	if (!ret) {
++		val.intval = fcc;
++		ret = power_supply_set_property(chg,
++				POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT, &val);
++	}
++	power_supply_put(chg);
++	if (ret)
++		return ret;
++
++	WRITE_ONCE(qg->fv_reduced, fv < qg->info->voltage_max_design_uv);
++	return 0;
++}
++
++static const char * const qg_zone_names[] = {
++	[QG_ZONE_COLD] = "too cold, charging stopped",
++	[QG_ZONE_COOL] = "cool, reduced charging",
++	[QG_ZONE_NORMAL] = "normal charging",
++	[QG_ZONE_WARM] = "warm, reduced charging",
++	[QG_ZONE_HOT] = "too hot, charging stopped",
++};
++
++static void qg_check_temp(struct qg_chip *qg)
++{
++	enum qg_temp_zone zone;
++	int t;
++
++	if (!qg->therm_chan || qg_read_temp(qg, &t))
++		return;
++
++	zone = qg_next_zone(qg, t);
++	if (zone == qg->zone && !READ_ONCE(qg->limits_stale))
++		return;
++
++	WRITE_ONCE(qg->limits_stale, false);
++	if (qg_apply_limits(qg, zone)) {
++		/* Charger not there yet: try again at the next poll */
++		WRITE_ONCE(qg->limits_stale, true);
++		return;
++	}
++
++	if (zone != qg->zone) {
++		dev_info(qg->dev, "battery at %s%d.%d C: %s\n",
++			 t < 0 ? "-" : "", abs(t) / 10, abs(t) % 10,
++			 qg_zone_names[zone]);
++		WRITE_ONCE(qg->zone, zone);
++		power_supply_changed(qg->psy);
++	}
++}
++
+ /* Called with qg->lock held. */
+ static void qg_seed_from_ocv(struct qg_chip *qg)
+ {
+@@ -171,8 +372,12 @@ static void qg_update(struct qg_chip *qg)
+ 		qg->charge_uams += div_s64(((s64)qg->last_ua + ua) * dt_ms, 2);
+ 	}
+ 
+-	/* The charger knows best when the battery is full. */
+-	if (qg_supplier_status(qg) == POWER_SUPPLY_STATUS_FULL)
++	/*
++	 * The charger knows best when the battery is full, unless it was
++	 * charging to a lowered voltage because the battery is warm.
++	 */
++	if (!READ_ONCE(qg->fv_reduced) &&
++	    qg_supplier_status(qg) == POWER_SUPPLY_STATUS_FULL)
+ 		qg->charge_uams = qg->full_uams;
+ 
+ 	qg->charge_uams = clamp(qg->charge_uams, 0LL, qg->full_uams);
+@@ -203,6 +408,8 @@ static void qg_work(struct work_struct *work)
+ 	if (!READ_ONCE(qg->full_uams))
+ 		return;
+ 
++	qg_check_temp(qg);
++
+ 	old = qg_capacity(qg);
+ 
+ 	qg_update(qg);
+@@ -217,12 +424,15 @@ static void qg_external_power_changed(struct power_supply *psy)
+ {
+ 	struct qg_chip *qg = power_supply_get_drvdata(psy);
+ 
++	/* The charger may have (re)started with its default limits. */
++	WRITE_ONCE(qg->limits_stale, true);
+ 	mod_delayed_work(system_wq, &qg->work, 0);
+ 	power_supply_changed(psy);
+ }
+ 
+ static const enum power_supply_property qg_properties[] = {
+ 	POWER_SUPPLY_PROP_STATUS,
++	POWER_SUPPLY_PROP_HEALTH,
+ 	POWER_SUPPLY_PROP_PRESENT,
+ 	POWER_SUPPLY_PROP_TECHNOLOGY,
+ 	POWER_SUPPLY_PROP_VOLTAGE_NOW,
+@@ -234,6 +444,16 @@ static const enum power_supply_property qg_properties[] = {
+ 	POWER_SUPPLY_PROP_CHARGE_NOW,
+ 	POWER_SUPPLY_PROP_CHARGE_FULL,
+ 	POWER_SUPPLY_PROP_CHARGE_FULL_DESIGN,
++	POWER_SUPPLY_PROP_TEMP,
++};
++
++static const int qg_zone_health[] = {
++	[QG_ZONE_COLD] = POWER_SUPPLY_HEALTH_COLD,
++	[QG_ZONE_COOL] = POWER_SUPPLY_HEALTH_COOL,
++	[QG_ZONE_NORMAL] = POWER_SUPPLY_HEALTH_GOOD,
++	[QG_ZONE_WARM] = POWER_SUPPLY_HEALTH_WARM,
++	[QG_ZONE_HOT] = POWER_SUPPLY_HEALTH_OVERHEAT,
++	[QG_ZONE_UNKNOWN] = POWER_SUPPLY_HEALTH_UNKNOWN,
+ };
+ 
+ static int qg_get_property(struct power_supply *psy,
+@@ -250,7 +470,18 @@ static int qg_get_property(struct power_supply *psy,
+ 	switch (psp) {
+ 	case POWER_SUPPLY_PROP_STATUS:
+ 		val->intval = qg_supplier_status(qg);
++		/* Charging stopped at a lowered voltage is not a full battery */
++		if (val->intval == POWER_SUPPLY_STATUS_FULL &&
++		    READ_ONCE(qg->fv_reduced))
++			val->intval = POWER_SUPPLY_STATUS_NOT_CHARGING;
++		return 0;
++	case POWER_SUPPLY_PROP_HEALTH:
++		val->intval = qg->therm_chan ?
++			      qg_zone_health[READ_ONCE(qg->zone)] :
++			      POWER_SUPPLY_HEALTH_UNKNOWN;
+ 		return 0;
++	case POWER_SUPPLY_PROP_TEMP:
++		return qg_read_temp(qg, &val->intval);
+ 	case POWER_SUPPLY_PROP_PRESENT:
+ 		ret = regmap_read(qg->regmap, qg->base + QG_STATUS1, &stat);
+ 		if (ret)
+@@ -311,6 +542,7 @@ static int qg_probe(struct platform_device *pdev)
+ 		return -ENOMEM;
+ 
+ 	qg->dev = dev;
++	qg->zone = QG_ZONE_UNKNOWN;
+ 	mutex_init(&qg->lock);
+ 
+ 	qg->regmap = dev_get_regmap(dev->parent, NULL);
+@@ -327,6 +559,28 @@ static int qg_probe(struct platform_device *pdev)
+ 	if (!(stat & QG_OK_BIT))
+ 		dev_warn(dev, "QG hardware not running (status 0x%02x)\n", stat);
+ 
++	qg->therm_chan = devm_iio_channel_get(dev, "batt-therm");
++	if (IS_ERR(qg->therm_chan)) {
++		ret = PTR_ERR(qg->therm_chan);
++		if (ret != -ENODEV)
++			return dev_err_probe(dev, ret,
++					     "couldn't get thermistor channel\n");
++		qg->therm_chan = NULL;
++	}
++
++	if (qg->therm_chan) {
++		qg->therm_pullup_ohms = QG_THERM_DEFAULT_PULLUP_OHMS;
++		device_property_read_u32(dev, "qcom,therm-pullup-ohms",
++					 &qg->therm_pullup_ohms);
++		if (device_property_read_u32(dev, "qcom,therm-r25-ohms",
++					     &qg->therm_r25_ohms) ||
++		    device_property_read_u32(dev, "qcom,therm-beta",
++					     &qg->therm_beta) ||
++		    !qg->therm_r25_ohms || !qg->therm_beta)
++			return dev_err_probe(dev, -EINVAL,
++					     "thermistor needs qcom,therm-r25-ohms and qcom,therm-beta\n");
++	}
++
+ 	ret = devm_delayed_work_autocancel(dev, &qg->work, qg_work);
+ 	if (ret)
+ 		return ret;
+-- 
+2.47.3
+
+
+From 91c5dc217eb18f51a1eb7d0d3ab608cdd1808307 Mon Sep 17 00:00:00 2001
+From: a11-port <a11-port@localhost>
+Date: Wed, 9 Dec 2026 16:38:35 +0500
+Subject: [PATCH 22/27] arm64: dts: qcom: sdm450-samsung-a11q: battery
+ temperature limits
+
+Add the battery thermistor ADC channel to pmi632.dtsi and hand it to
+the QG. The A11 battery has a 10 kohm, B 3380 NTC. Use the stock
+charge limits: 2.7 A from 12 to 45 C, 1.4 A at 4.2 V from 45 to 50 C,
+no charging outside 0 to 50 C. Stock allows 1.2 A from 5 to 12 C and
+0.4 A below that; with one cool range, 0.4 A is used for 0 to 12 C.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ arch/arm64/boot/dts/qcom/pmi632.dtsi             | 10 ++++++++++
+ arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts | 15 ++++++++++++++-
+ 2 files changed, 24 insertions(+), 1 deletion(-)
+
+diff --git a/arch/arm64/boot/dts/qcom/pmi632.dtsi b/arch/arm64/boot/dts/qcom/pmi632.dtsi
+index 7a1213965..42418ceee 100644
+--- a/arch/arm64/boot/dts/qcom/pmi632.dtsi
++++ b/arch/arm64/boot/dts/qcom/pmi632.dtsi
+@@ -143,6 +143,14 @@ channel@9 {
+ 				label = "chg_temp";
+ 			};
+ 
++			channel@4a {
++				reg = <ADC5_BAT_THERM_100K_PU>;
++				qcom,hw-settle-time = <200>;
++				qcom,pre-scaling = <1 1>;
++				qcom,ratiometric;
++				label = "bat_therm";
++			};
++
+ 			channel@4b {
+ 				reg = <ADC5_BAT_ID_100K_PU>;
+ 				qcom,hw-settle-time = <200>;
+@@ -177,6 +185,8 @@ pmi632_adc_tm: adc-tm@3500 {
+ 		pmi632_qg: fuel-gauge@4800 {
+ 			compatible = "qcom,pmi632-qg";
+ 			reg = <0x4800>;
++			io-channels = <&pmi632_adc ADC5_BAT_THERM_100K_PU>;
++			io-channel-names = "batt-therm";
+ 			power-supplies = <&pmi632_charger>;
+ 			status = "disabled";
+ 		};
+diff --git a/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts b/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
+index 6f29ae8ef..acb2dac11 100644
+--- a/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
++++ b/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
+@@ -35,8 +35,18 @@ battery: battery {
+ 		charge-full-design-microamp-hours = <4000000>;
+ 		voltage-min-design-microvolt = <3400000>;
+ 		voltage-max-design-microvolt = <4400000>;
+-		constant-charge-current-max-microamp = <1400000>;
++		constant-charge-current-max-microamp = <2700000>;
+ 		factory-internal-resistance-micro-ohms = <200000>;
++		/*
++		 * Stock charges at 0.4 A from 0 to 5 C and 1.2 A from 5 to 12 C;
++		 * one cool range can only hold the lower of the two.
++		 */
++		operating-range-celsius = <0 50>;
++		alert-celsius = <12 45>;
++		alert-low-temp-charge-current-microamp = <400000>;
++		alert-low-temp-charge-voltage-microvolt = <4400000>;
++		alert-high-temp-charge-current-microamp = <1400000>;
++		alert-high-temp-charge-voltage-microvolt = <4200000>;
+ 		ocv-capacity-celsius = <25>;
+ 		ocv-capacity-table-0 = <4387800 100  4365900 98  4341500 96  4317500 94
+ 						4293600 92  4269800 90  4246000 88  4222300 86
+@@ -152,6 +162,9 @@ &pmi632_charger {
+ 
+ &pmi632_qg {
+ 	monitored-battery = <&battery>;
++	/* 10 kohm NTC, B 3380, from the stock battery profile */
++	qcom,therm-r25-ohms = <10000>;
++	qcom,therm-beta = <3380>;
+ 	status = "okay";
+ };
+ 
+-- 
+2.47.3
+
+
+From 59c6218e03822044892be1dfda675b843ad8efb9 Mon Sep 17 00:00:00 2001
+From: a11-port <a11-port@localhost>
+Date: Wed, 9 Dec 2026 19:14:52 +0500
+Subject: [PATCH 23/27] clk: qcom: apcs-msm8953: accept XO as a CPU mux source
+
+The Samsung bootloader on the Galaxy A11 (SDM450) leaves the second
+cluster running from XO at 19.2 MHz. XO was not in the mux parent map,
+so the clock core picked the APCS PLL as the parent, and every rate
+change rewrote the cached XO source: the cluster stayed at 19.2 MHz.
+Add XO to the map. Rate requests still pick the APCS PLL, so the mux
+moves off XO on the first rate change.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ drivers/clk/qcom/apcs-msm8953.c | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/clk/qcom/apcs-msm8953.c b/drivers/clk/qcom/apcs-msm8953.c
+index 46b3e0874..700f48272 100644
+--- a/drivers/clk/qcom/apcs-msm8953.c
++++ b/drivers/clk/qcom/apcs-msm8953.c
+@@ -149,16 +149,21 @@ static int apcs_register_pll(struct device *dev, int id, struct clk_hw **hws)
+ enum apcs_mux_parents {
+ 	APCS_PLL,
+ 	GCC_PLL0,
++	APCS_XO,
+ };
+ 
+ static const u32 apcs_mux_parent_map[] = {
+ 	[APCS_PLL] = 5,
+ 	[GCC_PLL0] = 4,
++	/*
++	 * Not used for scaling, but some bootloaders leave a cluster
++	 * running from XO: without it the mux could not be moved off.
++	 */
++	[APCS_XO] = 0,
+ 	/* [GCC_PLL2_EARLY_DIV] = 6
+ 	 * [APCS_PLL_POSTDIV] = 3
+ 	 * [GCC_PLL2] = 2,
+ 	 * [GCC_PLL4] = 1,
+-	 * [XO] = 0,
+ 	 */
+ };
+ 
+@@ -281,6 +286,7 @@ static int apcs_register_mux_div(struct device *dev, int id, struct clk_hw **hws
+ 
+ 	pdata[APCS_PLL].hw = hws[pll_id];
+ 	pdata[GCC_PLL0].fw_name = "gpll0";
++	pdata[APCS_XO].fw_name = "osc";
+ 
+ 	hws[id] = &md->clkr.hw;
+ 
+-- 
+2.47.3
+
+
+From 1084cbd46c78ab2ea102006e798f67e8667c7d5c Mon Sep 17 00:00:00 2001
+From: a11-port <a11-port@localhost>
+Date: Wed, 9 Dec 2026 19:14:53 +0500
+Subject: [PATCH 24/27] arm64: dts: qcom: sdm450-samsung-a11q: enable CPU
+ frequency scaling
+
+Re-enable the APCS clock controller. The reset seen during early
+bring-up does not happen with the current tree, and with XO handled
+in the driver both clusters and the CCI move onto the APCS PLL, so
+cpufreq and CPR scale the CPUs from 652.8 MHz to 1.8 GHz (speed bin 6).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts | 9 ---------
+ 1 file changed, 9 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts b/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
+index acb2dac11..751ee9a61 100644
+--- a/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
++++ b/arch/arm64/boot/dts/qcom/sdm450-samsung-a11q.dts
+@@ -374,15 +374,6 @@ watchdog@b017000 {
+ 	};
+ };
+ 
+-/*
+- * Probing the CPU clock controller reprograms the CPU/CCI PLLs the cores are running on
+- * and resets the phone under the Samsung bootloader. Leave CPU clocks as the bootloader
+- * set them until cpufreq is brought up properly.
+- */
+-&apcscc {
+-	status = "disabled";
+-};
+-
+ /* Wi-Fi/BT: Pronto (WCNSS) with an external iris RF chip (2.4 GHz only on this phone). */
+ &wcnss {
+ 	firmware-name = "qcom/msm8953/samsung/a11q/wcnss.mdt";
+-- 
+2.47.3
+
+
+From 9ddbb28572acfe306f32c4b37dec192d88fce9b0 Mon Sep 17 00:00:00 2001
+From: a11-port <a11-port@localhost>
+Date: Wed, 9 Dec 2026 23:58:23 +0500
+Subject: [PATCH 25/27] drm/panel: boe-ft8165: drop the DCS brightness
+ read-back
+
+The panel doesn't answer MIPI_DCS_GET_DISPLAY_BRIGHTNESS ("Invalid
+response cmd"), so reading actual_brightness failed, and the failed read
+left the DSI host out of low-power mode. Phosh reads actual_brightness to
+save and restore the level around blanking and restored a near-black
+level (160 of 4095) after the screen woke.
+
+Drop .get_brightness so the backlight core reports the last level set,
+and restore the LPM flag on the update_status error path too.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ drivers/gpu/drm/panel/panel-boe-ft8165.c | 30 ++++++------------------
+ 1 file changed, 7 insertions(+), 23 deletions(-)
+
+diff --git a/drivers/gpu/drm/panel/panel-boe-ft8165.c b/drivers/gpu/drm/panel/panel-boe-ft8165.c
+index 763cf249a..12a92339b 100644
+--- a/drivers/gpu/drm/panel/panel-boe-ft8165.c
++++ b/drivers/gpu/drm/panel/panel-boe-ft8165.c
+@@ -484,36 +484,20 @@ static int boe_ft8165_bl_update_status(struct backlight_device *bl)
+ 	int ret;
+ 
+ 	dsi->mode_flags &= ~MIPI_DSI_MODE_LPM;
+-
+ 	ret = mipi_dsi_dcs_set_display_brightness_large(dsi, brightness);
+-	if (ret < 0)
+-		return ret;
+-
+-	dsi->mode_flags |= MIPI_DSI_MODE_LPM;
+-
+-	return 0;
+-}
+-
+-static int boe_ft8165_bl_get_brightness(struct backlight_device *bl)
+-{
+-	struct mipi_dsi_device *dsi = bl_get_data(bl);
+-	u16 brightness;
+-	int ret;
+-
+-	dsi->mode_flags &= ~MIPI_DSI_MODE_LPM;
+-
+-	ret = mipi_dsi_dcs_get_display_brightness_large(dsi, &brightness);
+-	if (ret < 0)
+-		return ret;
+-
+ 	dsi->mode_flags |= MIPI_DSI_MODE_LPM;
+ 
+-	return brightness;
++	return ret < 0 ? ret : 0;
+ }
+ 
+ static const struct backlight_ops boe_ft8165_bl_ops = {
+ 	.update_status = boe_ft8165_bl_update_status,
+-	.get_brightness = boe_ft8165_bl_get_brightness,
++	/*
++	 * No .get_brightness: the panel doesn't answer the DCS brightness read
++	 * ("Invalid response cmd"), so actual_brightness failed and userspace
++	 * (Phosh) restored a bogus level after blanking. The core then reports
++	 * the last level set.
++	 */
+ };
+ 
+ static struct backlight_device *
+-- 
+2.47.3
+
+
+From 38181ba633c2a5507014787fe41e738df8bbe4ce Mon Sep 17 00:00:00 2001
+From: a11-port <a11-port@localhost>
+Date: Thu, 10 Dec 2026 01:05:00 +0500
+Subject: [PATCH 26/27] drm/panel: boe-ft8165: keep the panel powered while it
+ is off
+
+The FT8615 touch controller is part of this display IC: cutting the
+panel supplies and asserting reset also kills touch, so touch can never
+wake the screen. Turn the panel off with display-off and sleep-in only,
+as the stock kernel does with wake gestures on, and leave supplies and
+reset alone; prepare() resets and initialises it again as before.
+
+The screen-off current on the A11 is the same either way (about 67 mA
+for the whole phone without suspend). keep_powered=0 restores the full
+power-off with the vendor deep-standby sequence.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ drivers/gpu/drm/panel/panel-boe-ft8165.c | 52 +++++++++++++++++++++---
+ 1 file changed, 47 insertions(+), 5 deletions(-)
+
+diff --git a/drivers/gpu/drm/panel/panel-boe-ft8165.c b/drivers/gpu/drm/panel/panel-boe-ft8165.c
+index 12a92339b..43144db19 100644
+--- a/drivers/gpu/drm/panel/panel-boe-ft8165.c
++++ b/drivers/gpu/drm/panel/panel-boe-ft8165.c
+@@ -21,6 +21,7 @@ struct boe_ft8165 {
+ 	struct mipi_dsi_device *dsi;
+ 	struct gpio_desc *reset_gpio;
+ 	struct regulator_bulk_data supplies[2];
++	bool powered;
+ };
+ 
+ static inline struct boe_ft8165 *to_boe_ft8165(struct drm_panel *panel)
+@@ -408,18 +409,43 @@ static int boe_ft8165_off(struct boe_ft8165 *ctx)
+ 	return dsi_ctx.accum_err;
+ }
+ 
++/*
++ * The touch controller is part of this display IC. To let it wake the screen
++ * (double tap), turning the panel off only puts it to sleep: supplies and
++ * reset stay as they are, and prepare() resets and initialises it again.
++ * Measured on the A11, the screen-off current is the same either way.
++ */
++static bool keep_powered = true;
++module_param(keep_powered, bool, 0644);
++MODULE_PARM_DESC(keep_powered, "Keep the panel powered (asleep) while off, so touch can wake it");
++
++static int boe_ft8165_sleep(struct boe_ft8165 *ctx)
++{
++	struct mipi_dsi_multi_context dsi_ctx = { .dsi = ctx->dsi };
++
++	mipi_dsi_dcs_set_display_off_multi(&dsi_ctx);
++	mipi_dsi_msleep(&dsi_ctx, 20);
++	mipi_dsi_dcs_enter_sleep_mode_multi(&dsi_ctx);
++	mipi_dsi_msleep(&dsi_ctx, 120);
++
++	return dsi_ctx.accum_err;
++}
++
+ static int boe_ft8165_prepare(struct drm_panel *panel)
+ {
+ 	struct boe_ft8165 *ctx = to_boe_ft8165(panel);
+ 	struct device *dev = &ctx->dsi->dev;
+ 	int ret;
+ 
+-	ret = regulator_bulk_enable(ARRAY_SIZE(ctx->supplies), ctx->supplies);
+-	if (ret < 0) {
+-		dev_err(dev, "Failed to enable regulators: %d\n", ret);
+-		return ret;
++	if (!ctx->powered) {
++		ret = regulator_bulk_enable(ARRAY_SIZE(ctx->supplies), ctx->supplies);
++		if (ret < 0) {
++			dev_err(dev, "Failed to enable regulators: %d\n", ret);
++			return ret;
++		}
++		ctx->powered = true;
++		usleep_range(10000, 11000);
+ 	}
+-	usleep_range(10000, 11000);
+ 
+ 	boe_ft8165_reset(ctx);
+ 
+@@ -428,6 +454,7 @@ static int boe_ft8165_prepare(struct drm_panel *panel)
+ 		dev_err(dev, "Failed to initialize panel: %d\n", ret);
+ 		gpiod_set_value_cansleep(ctx->reset_gpio, 1);
+ 		regulator_bulk_disable(ARRAY_SIZE(ctx->supplies), ctx->supplies);
++		ctx->powered = false;
+ 		return ret;
+ 	}
+ 
+@@ -440,12 +467,20 @@ static int boe_ft8165_unprepare(struct drm_panel *panel)
+ 	struct device *dev = &ctx->dsi->dev;
+ 	int ret;
+ 
++	if (keep_powered) {
++		ret = boe_ft8165_sleep(ctx);
++		if (ret < 0)
++			dev_err(dev, "Failed to put panel to sleep: %d\n", ret);
++		return 0;
++	}
++
+ 	ret = boe_ft8165_off(ctx);
+ 	if (ret < 0)
+ 		dev_err(dev, "Failed to un-initialize panel: %d\n", ret);
+ 
+ 	gpiod_set_value_cansleep(ctx->reset_gpio, 1);
+ 	regulator_bulk_disable(ARRAY_SIZE(ctx->supplies), ctx->supplies);
++	ctx->powered = false;
+ 
+ 	return 0;
+ }
+@@ -576,6 +611,13 @@ static void boe_ft8165_remove(struct mipi_dsi_device *dsi)
+ 		dev_err(&dsi->dev, "Failed to detach from DSI host: %d\n", ret);
+ 
+ 	drm_panel_remove(&ctx->panel);
++
++	/* Left powered by a keep_powered unprepare. */
++	if (ctx->powered) {
++		gpiod_set_value_cansleep(ctx->reset_gpio, 1);
++		regulator_bulk_disable(ARRAY_SIZE(ctx->supplies), ctx->supplies);
++		ctx->powered = false;
++	}
+ }
+ 
+ static const struct of_device_id boe_ft8165_of_match[] = {
+-- 
+2.47.3
+
+
+From fc17eb0d7ef96a5aa2b270d68f2eea71a7878b32 Mon Sep 17 00:00:00 2001
+From: a11-port <a11-port@localhost>
+Date: Thu, 10 Dec 2026 01:05:01 +0500
+Subject: [PATCH 27/27] Input: focaltech-ft8615: double tap to wake
+
+Instead of stopping when the panel is being disabled, put the firmware
+into gesture mode the way the stock driver does: registers 0xd1, 0xd2,
+0xd5-0xd8 = 0xff, then 0xd0 = 1, read back. While in gesture mode the
+IRQ handler reads the touch frame and then register 0xd3, which holds
+the gesture id: 0x24 for a double tap (the release reads 0). A double
+tap sends KEY_POWER on a separate "FocalTech FT8615 Gestures" input
+device, at most once every 2 s so a second double tap can't turn the
+screen straight back off. The firmware is reloaded when the panel comes
+back, as before.
+
+Needs the panel to stay powered while off (boe-ft8165 keep_powered).
+wake_gesture=0 stops the controller as before.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ drivers/input/touchscreen/focaltech-ft8615.c | 112 ++++++++++++++++++-
+ 1 file changed, 110 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/input/touchscreen/focaltech-ft8615.c b/drivers/input/touchscreen/focaltech-ft8615.c
+index a34d7d48c..086a4b117 100644
+--- a/drivers/input/touchscreen/focaltech-ft8615.c
++++ b/drivers/input/touchscreen/focaltech-ft8615.c
+@@ -8,8 +8,15 @@
+  *
+  * The controller is part of the display driver IC and goes down with the panel
+  * (supplies and reset). With a "panel" phandle in the DT the driver follows the
+- * panel: it loads the firmware when the panel is enabled and stops when the
+- * panel is being disabled.
++ * panel: it loads the firmware when the panel is enabled. When the panel is
++ * being disabled it puts the firmware into gesture mode (wake_gesture, the
++ * panel must then stay powered while off) or stops.
++ *
++ * Gesture mode, as in the stock driver: registers 0xd1, 0xd2, 0xd5-0xd8 = 0xff
++ * (gesture masks), then 0xd0 = 1. The firmware raises the IRQ for a gesture;
++ * the touch frame is read as usual, then register 0xd3 holds the gesture id
++ * (0x24 double tap) and the point count. A double tap sends KEY_POWER on its
++ * own input device, which turns the screen back on.
+  *
+  * Bus protocol (SPI mode 1). Every transfer sends byte 0 on its own, waits
+  * 30 us, then clocks the rest full duplex.
+@@ -59,6 +66,16 @@
+ #define FTS_BOOT_START_APP	0x08
+ #define FTS_REG_CHIP_ID		0xa3
+ #define FTS_REG_FW_VER		0xa6
++#define FTS_REG_GESTURE_EN	0xd0
++#define FTS_REG_GESTURE_OUT	0xd3
++#define FTS_GESTURE_DOUBLE_TAP	0x24
++
++/* Gesture enable masks, all set as in the stock driver. */
++static const u8 fts_gesture_regs[] = { 0xd1, 0xd2, 0xd5, 0xd6, 0xd7, 0xd8 };
++
++static bool wake_gesture = true;
++module_param(wake_gesture, bool, 0644);
++MODULE_PARM_DESC(wake_gesture, "Double tap on the dark screen sends KEY_POWER");
+ 
+ #define FTS_MAX_POINTS		10
+ /*
+@@ -70,6 +87,7 @@
+ struct fts_data {
+ 	struct spi_device *spi;
+ 	struct input_dev *input;
++	struct input_dev *keys;		/* KEY_POWER from the wake gesture */
+ 	struct gpio_desc *reset;
+ 	struct touchscreen_properties prop;
+ 	struct drm_panel_follower follower;
+@@ -79,6 +97,8 @@ struct fts_data {
+ 	size_t fw_len;
+ 	bool app;			/* firmware running (not boot ROM) */
+ 	bool irq_on;
++	bool gesture;			/* in gesture mode: the panel is off */
++	unsigned long wake_sent;	/* jiffies of the last KEY_POWER */
+ 	u8 *tx;
+ 	u8 *rx;
+ };
+@@ -221,6 +241,11 @@ static int fts_read_reg(struct fts_data *ts, u8 reg, u8 *val)
+ 	return fts_read(ts, &reg, 1, val, 1);
+ }
+ 
++static int fts_write_reg(struct fts_data *ts, u8 reg, u8 val)
++{
++	return fts_write(ts, &reg, 1, &val, 1);
++}
++
+ static int fts_enter_boot(struct fts_data *ts)
+ {
+ 	u8 cmd, id[2] = { 0 };
+@@ -356,6 +381,7 @@ static void fts_start_work(struct work_struct *work)
+ 
+ 	fts_irq_off(ts);
+ 	mutex_lock(&ts->lock);
++	ts->gesture = false;
+ 	ret = fts_load_fw(ts);
+ 	mutex_unlock(&ts->lock);
+ 	if (ret) {
+@@ -380,6 +406,33 @@ static void fts_stop(struct fts_data *ts)
+ 	input_sync(ts->input);
+ }
+ 
++/*
++ * Gesture mode, as the stock driver enters it before the panel goes dark: the
++ * firmware keeps scanning at a low rate and raises the IRQ for a gesture.
++ */
++static int fts_enter_gesture(struct fts_data *ts)
++{
++	unsigned int i, r;
++	u8 val = 0;
++	int ret = -EIO;
++
++	mutex_lock(&ts->lock);
++	for (i = 0; i < 5 && ts->app; i++) {
++		for (r = 0; r < ARRAY_SIZE(fts_gesture_regs); r++)
++			fts_write_reg(ts, fts_gesture_regs[r], 0xff);
++		fts_write_reg(ts, FTS_REG_GESTURE_EN, 1);
++		usleep_range(1000, 2000);
++		ret = fts_read_reg(ts, FTS_REG_GESTURE_EN, &val);
++		if (!ret && val == 1)
++			break;
++	}
++	if (!ret && val != 1)
++		ret = -EIO;
++	ts->gesture = !ret;
++	mutex_unlock(&ts->lock);
++	return ret;
++}
++
+ static int fts_panel_enabled(struct drm_panel_follower *follower)
+ {
+ 	struct fts_data *ts = container_of(follower, struct fts_data, follower);
+@@ -391,7 +444,20 @@ static int fts_panel_enabled(struct drm_panel_follower *follower)
+ static int fts_panel_disabling(struct drm_panel_follower *follower)
+ {
+ 	struct fts_data *ts = container_of(follower, struct fts_data, follower);
++	int ret;
+ 
++	if (wake_gesture) {
++		cancel_work_sync(&ts->start_work);
++		ret = fts_enter_gesture(ts);
++		if (!ret) {
++			dev_info(&ts->spi->dev, "gesture mode on\n");
++			/* Release any contacts still down. */
++			input_mt_sync_frame(ts->input);
++			input_sync(ts->input);
++			return 0;
++		}
++		dev_warn(&ts->spi->dev, "gesture mode failed: %d\n", ret);
++	}
+ 	fts_stop(ts);
+ 	return 0;
+ }
+@@ -401,6 +467,32 @@ static const struct drm_panel_follower_funcs fts_follower_funcs = {
+ 	.panel_disabling = fts_panel_disabling,
+ };
+ 
++static void fts_gesture_irq(struct fts_data *ts)
++{
++	u8 cmd = FTS_REG_GESTURE_OUT, d[FTS_REPORT_LEN], g[8];
++	int ret1, ret2;
++
++	mutex_lock(&ts->lock);
++	/* The stock driver reads the frame first, then the gesture. */
++	ret1 = fts_read(ts, NULL, 0, d, sizeof(d));
++	ret2 = fts_read(ts, &cmd, 1, g, sizeof(g));
++	mutex_unlock(&ts->lock);
++	dev_dbg(&ts->spi->dev, "gesture irq: frame %d %*ph | d3 %d %*ph\n",
++		ret1, 8, d, ret2, 8, g);
++
++	/* 0x24 at the press; the release reads 0. */
++	if (ret2 || g[0] != FTS_GESTURE_DOUBLE_TAP)
++		return;
++	/* One press per wake: a second one would turn the screen off again. */
++	if (time_before(jiffies, ts->wake_sent + 2 * HZ))
++		return;
++	ts->wake_sent = jiffies;
++	input_report_key(ts->keys, KEY_POWER, 1);
++	input_sync(ts->keys);
++	input_report_key(ts->keys, KEY_POWER, 0);
++	input_sync(ts->keys);
++}
++
+ static irqreturn_t fts_irq(int irq, void *dev_id)
+ {
+ 	struct fts_data *ts = dev_id;
+@@ -408,6 +500,11 @@ static irqreturn_t fts_irq(int irq, void *dev_id)
+ 	u8 d[FTS_REPORT_LEN];
+ 	int i, ret;
+ 
++	if (ts->gesture) {
++		fts_gesture_irq(ts);
++		return IRQ_HANDLED;
++	}
++
+ 	mutex_lock(&ts->lock);
+ 	ret = ts->app ? fts_read(ts, NULL, 0, d, sizeof(d)) : -EAGAIN;
+ 	mutex_unlock(&ts->lock);
+@@ -526,6 +623,17 @@ static int fts_probe(struct spi_device *spi)
+ 	if (ret)
+ 		return ret;
+ 
++	/* A separate device, so the touchscreen stays a plain touchscreen. */
++	ts->keys = devm_input_allocate_device(dev);
++	if (!ts->keys)
++		return -ENOMEM;
++	ts->keys->name = "FocalTech FT8615 Gestures";
++	ts->keys->id.bustype = BUS_SPI;
++	input_set_capability(ts->keys, EV_KEY, KEY_POWER);
++	ret = input_register_device(ts->keys);
++	if (ret)
++		return ret;
++
+ 	/* Enabled once the firmware runs. */
+ 	ret = devm_request_threaded_irq(dev, spi->irq, NULL, fts_irq,
+ 					IRQF_ONESHOT | IRQF_NO_AUTOEN,
+-- 
+2.47.3
+

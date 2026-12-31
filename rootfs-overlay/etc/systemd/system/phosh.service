@@ -1,0 +1,37 @@
+# Starts Phosh for user 1000 (alarm) at boot, as upstream's phosh.service does.
+# The lock screen still needs the user's password.
+[Unit]
+Description=Phosh, a shell for mobile phones
+Requires=systemd-user-sessions.service
+After=systemd-user-sessions.service dbus.socket systemd-logind.service
+Wants=dbus.socket
+After=getty@tty7.service
+Conflicts=getty@tty7.service
+# Phosh handles the power key itself; the console-mode toggle would fight it
+# over the display.
+Conflicts=a11-powerkey.service
+After=a11-powerkey.service
+
+[Service]
+Type=simple
+# logind only activates the session while tty7 is the foreground VT
+ExecStartPre=+/usr/bin/chvt 7
+# phoc runs outside the systemd user manager, so environment.d does not reach it
+Environment=MALLOC_ARENA_MAX=2
+ExecStart=/usr/bin/phosh-session
+TimeoutStartSec=30
+User=1000
+PAMName=phosh
+WorkingDirectory=~
+TTYPath=/dev/tty7
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+StandardInput=tty-fail
+StandardOutput=journal
+StandardError=journal
+UtmpIdentifier=tty7
+UtmpMode=user
+
+[Install]
+WantedBy=graphical.target

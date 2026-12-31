@@ -1,0 +1,1262 @@
+Heimdall v2.2.2
+
+Copyright (c) 2010-2017 Benjamin Dobell, Glass Echidna https://glassechidna.com.au
+Copyright (c) 2021-2024 Henrik Grimler
+This software is provided free of charge. Copying and redistribution is encouraged.
+
+Initialising connection...
+Detecting device...
+Claiming interface...
+Initialising protocol...
+Protocol initialisation successful.
+
+Beginning session...
+
+Some devices may take up to 2 minutes to respond.
+Please be patient!
+
+Session begun.
+
+Downloading device's PIT file...
+PIT file download successful.
+
+--- PIT Header ---
+Entry Count: 82
+Unknown string: COM_TAR2
+CPU/bootloader tag: SDM710
+Logic unit count: 0
+
+
+--- Entry #0 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 1
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 8232
+Partition Block Count: 1024
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: SBL1
+Flash Filename: sbl1.mbn
+FOTA Filename: 
+
+
+--- Entry #1 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 2
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 9256
+Partition Block Count: 1024
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: RPM
+Flash Filename: rpm.mbn
+FOTA Filename: 
+
+
+--- Entry #2 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 3
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 10280
+Partition Block Count: 4096
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: TZ
+Flash Filename: tz.mbn
+FOTA Filename: 
+
+
+--- Entry #3 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 4
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 14376
+Partition Block Count: 512
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: DEVCFG
+Flash Filename: devcfg.mbn
+FOTA Filename: 
+
+
+--- Entry #4 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 5
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 14888
+Partition Block Count: 32768
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: DSP
+Flash Filename: adspso.bin
+FOTA Filename: 
+
+
+--- Entry #5 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 6
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 47656
+Partition Block Count: 65536
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: MDTP
+Flash Filename: mdtp.mbn
+FOTA Filename: 
+
+
+--- Entry #6 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 7
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 113192
+Partition Block Count: 1024
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: SBL1BAK
+Flash Filename: sbl1.mbn
+FOTA Filename: 
+
+
+--- Entry #7 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 8
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 114216
+Partition Block Count: 1024
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: RPMBAK
+Flash Filename: rpm.mbn
+FOTA Filename: 
+
+
+--- Entry #8 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 9
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 115240
+Partition Block Count: 4096
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: TZBAK
+Flash Filename: tz.mbn
+FOTA Filename: 
+
+
+--- Entry #9 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 10
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 119336
+Partition Block Count: 512
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: DEVCFGBAK
+Flash Filename: devcfg.mbn
+FOTA Filename: 
+
+
+--- Entry #10 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 11
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 119848
+Partition Block Count: 11224
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: RESERVED0
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #11 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 12
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 131072
+Partition Block Count: 256
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: LKSECAPP
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #12 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 13
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 131328
+Partition Block Count: 2048
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: CMNLIB
+Flash Filename: cmnlib_30.mbn
+FOTA Filename: 
+
+
+--- Entry #13 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 14
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 133376
+Partition Block Count: 2048
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: CMNLIB64
+Flash Filename: cmnlib64_30.mbn
+FOTA Filename: 
+
+
+--- Entry #14 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 15
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 135424
+Partition Block Count: 2048
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: KEYMASTER
+Flash Filename: km4.mbn
+FOTA Filename: 
+
+
+--- Entry #15 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 16
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 137472
+Partition Block Count: 4096
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: ABOOT
+Flash Filename: aboot.mbn
+FOTA Filename: 
+
+
+--- Entry #16 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 17
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 141568
+Partition Block Count: 128
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: VBMETA
+Flash Filename: vbmeta.img
+FOTA Filename: 
+
+
+--- Entry #17 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 18
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 141696
+Partition Block Count: 4096
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: VK
+Flash Filename: vaultkeeper.mbn
+FOTA Filename: 
+
+
+--- Entry #18 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 19
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 145792
+Partition Block Count: 8192
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: EM
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #19 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 20
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 153984
+Partition Block Count: 1024
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: BKSECAPP
+Flash Filename: bksecapp.mbn
+FOTA Filename: 
+
+
+--- Entry #20 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 21
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 155008
+Partition Block Count: 1024
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: BTD
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #21 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 22
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 156032
+Partition Block Count: 256
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: LKSECAPPBAK
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #22 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 23
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 156288
+Partition Block Count: 2048
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: CMNLIBBAK
+Flash Filename: cmnlib_30.mbn
+FOTA Filename: 
+
+
+--- Entry #23 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 24
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 158336
+Partition Block Count: 2048
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: CMNLIB64BAK
+Flash Filename: cmnlib64_30.mbn
+FOTA Filename: 
+
+
+--- Entry #24 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 25
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 160384
+Partition Block Count: 2048
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: KEYMASTERBAK
+Flash Filename: km4.mbn
+FOTA Filename: 
+
+
+--- Entry #25 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 26
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 162432
+Partition Block Count: 4096
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: ABOOTBAK
+Flash Filename: aboot.mbn
+FOTA Filename: 
+
+
+--- Entry #26 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 27
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 166528
+Partition Block Count: 16384
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: DTBO
+Flash Filename: dtbo.img
+FOTA Filename: 
+
+
+--- Entry #27 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 28
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 182912
+Partition Block Count: 128
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: VBMETABAK
+Flash Filename: vbmeta.img
+FOTA Filename: 
+
+
+--- Entry #28 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 29
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 183040
+Partition Block Count: 131072
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: LOGDUMP
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #29 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 30
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 314112
+Partition Block Count: 65536
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: RESERVED4
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #30 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 31
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 379648
+Partition Block Count: 24576
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: PARAM
+Flash Filename: param.bin
+FOTA Filename: 
+
+
+--- Entry #31 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 32
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 404224
+Partition Block Count: 5376
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: RESERVED1
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #32 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 33
+Attributes: 5 (Read/Write)
+Update Attributes: 5 (FOTA)
+Partition Block Size/Offset: 409600
+Partition Block Count: 6656
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: FSC
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #33 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 34
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 416256
+Partition Block Count: 512
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: SSD
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #34 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 35
+Attributes: 5 (Read/Write)
+Update Attributes: 5 (FOTA)
+Partition Block Size/Offset: 416768
+Partition Block Count: 1024
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: MOTA
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #35 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 36
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 417792
+Partition Block Count: 2048
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: DIP
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #36 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 37
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 419840
+Partition Block Count: 6144
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: RESERVED2
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #37 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 38
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 425984
+Partition Block Count: 1024
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: DDR
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #38 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 39
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 427008
+Partition Block Count: 512
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: SEC
+Flash Filename: sec.dat
+FOTA Filename: 
+
+
+--- Entry #39 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 40
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 427520
+Partition Block Count: 20480
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: FSG
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #40 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 41
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 448000
+Partition Block Count: 64
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: LIMITS
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #41 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 42
+Attributes: 5 (Read/Write)
+Update Attributes: 5 (FOTA)
+Partition Block Size/Offset: 448064
+Partition Block Count: 2048
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: DEVINFO
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #42 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 43
+Attributes: 5 (Read/Write)
+Update Attributes: 5 (FOTA)
+Partition Block Size/Offset: 450112
+Partition Block Count: 8192
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: MCFG
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #43 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 44
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 458304
+Partition Block Count: 448
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: RESERVED3
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #44 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 45
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 458752
+Partition Block Count: 512
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: PAD
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #45 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 46
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 459264
+Partition Block Count: 8192
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: MODEMST1
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #46 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 47
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 467456
+Partition Block Count: 8192
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: MODEMST2
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #47 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 48
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 475648
+Partition Block Count: 32768
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: SEC_EFS
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #48 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 49
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 508416
+Partition Block Count: 32768
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: EFS
+Flash Filename: efs.img
+FOTA Filename: 
+
+
+--- Entry #49 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 50
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 541184
+Partition Block Count: 22528
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: SPLASH
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #50 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 51
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 563712
+Partition Block Count: 512
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: APDP
+Flash Filename: apdp.mbn
+FOTA Filename: 
+
+
+--- Entry #51 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 52
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 564224
+Partition Block Count: 512
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: MSADP
+Flash Filename: msadp.mbn
+FOTA Filename: 
+
+
+--- Entry #52 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 53
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 564736
+Partition Block Count: 24576
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: RESERVED5
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #53 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 54
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 589312
+Partition Block Count: 65536
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: PERSIST
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #54 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 55
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 654848
+Partition Block Count: 2048
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: MISC
+Flash Filename: misc.bin
+FOTA Filename: 
+
+
+--- Entry #55 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 56
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 656896
+Partition Block Count: 1024
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: SYSCFG
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #56 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 57
+Attributes: 5 (Read/Write)
+Update Attributes: 5 (FOTA)
+Partition Block Size/Offset: 657920
+Partition Block Count: 16
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: DPO
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #57 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 58
+Attributes: 5 (Read/Write)
+Update Attributes: 5 (FOTA)
+Partition Block Size/Offset: 657936
+Partition Block Count: 1024
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: KEYSTORE
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #58 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 59
+Attributes: 5 (Read/Write)
+Update Attributes: 5 (FOTA)
+Partition Block Size/Offset: 658960
+Partition Block Count: 64
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: CONFIG
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #59 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 60
+Attributes: 5 (Read/Write)
+Update Attributes: 5 (FOTA)
+Partition Block Size/Offset: 659024
+Partition Block Count: 528816
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: OEM
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #60 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 61
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 1187840
+Partition Block Count: 131072
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: RECOVERY
+Flash Filename: recovery.img
+FOTA Filename: 
+
+
+--- Entry #61 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 62
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 1318912
+Partition Block Count: 131072
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: BOOT
+Flash Filename: boot.img
+FOTA Filename: 
+
+
+--- Entry #62 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 63
+Attributes: 5 (Read/Write)
+Update Attributes: 5 (FOTA)
+Partition Block Size/Offset: 1449984
+Partition Block Count: 16384
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: DTBOBAK
+Flash Filename: dtbo.img
+FOTA Filename: 
+
+
+--- Entry #63 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 64
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 1466368
+Partition Block Count: 139264
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: BOTA
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #64 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 65
+Attributes: 5 (Read/Write)
+Update Attributes: 5 (FOTA)
+Partition Block Size/Offset: 1605632
+Partition Block Count: 8192
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: STEADY
+Flash Filename: steady.bin
+FOTA Filename: 
+
+
+--- Entry #65 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 66
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 1613824
+Partition Block Count: 1024
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: PERSISTENT
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #66 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 67
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 1614848
+Partition Block Count: 131080
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: APNHLOS
+Flash Filename: NON-HLOS.bin
+FOTA Filename: 
+
+
+--- Entry #67 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 68
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 1745928
+Partition Block Count: 140280
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: MODEM
+Flash Filename: modem.bin
+FOTA Filename: 
+
+
+--- Entry #68 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 69
+Attributes: 5 (Read/Write)
+Update Attributes: 5 (FOTA)
+Partition Block Size/Offset: 1886208
+Partition Block Count: 32768
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: KEYREFUGE
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #69 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 110
+Attributes: 5 (Read/Write)
+Update Attributes: 5 (FOTA)
+Partition Block Size/Offset: 1918976
+Partition Block Count: 32768
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: KEYDATA
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #70 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 111
+Attributes: 5 (Read/Write)
+Update Attributes: 5 (FOTA)
+Partition Block Size/Offset: 1951744
+Partition Block Count: 65536
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: METADATA
+Flash Filename: metadata.img
+FOTA Filename: 
+
+
+--- Entry #71 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 112
+Attributes: 5 (Read/Write)
+Update Attributes: 5 (FOTA)
+Partition Block Size/Offset: 2017280
+Partition Block Count: 8445952
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: SUPER
+Flash Filename: super.img
+FOTA Filename: 
+
+
+--- Entry #72 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 113
+Attributes: 5 (Read/Write)
+Update Attributes: 5 (FOTA)
+Partition Block Size/Offset: 10463232
+Partition Block Count: 716800
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: PRISM
+Flash Filename: prism.img
+FOTA Filename: 
+
+
+--- Entry #73 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 114
+Attributes: 5 (Read/Write)
+Update Attributes: 5 (FOTA)
+Partition Block Size/Offset: 11180032
+Partition Block Count: 184320
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: OPTICS
+Flash Filename: optics.img
+FOTA Filename: 
+
+
+--- Entry #74 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 115
+Attributes: 5 (Read/Write)
+Update Attributes: 5 (FOTA)
+Partition Block Size/Offset: 11364352
+Partition Block Count: 327680
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: CACHE
+Flash Filename: cache.img
+FOTA Filename: 
+
+
+--- Entry #75 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 116
+Attributes: 5 (Read/Write)
+Update Attributes: 5 (FOTA)
+Partition Block Size/Offset: 11692032
+Partition Block Count: 102400
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: OMR
+Flash Filename: omr.img
+FOTA Filename: 
+
+
+--- Entry #76 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 117
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 11794432
+Partition Block Count: 20480
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: DEBUG
+Flash Filename: 
+FOTA Filename: 
+
+
+--- Entry #77 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 118
+Attributes: 5 (Read/Write)
+Update Attributes: 5 (FOTA)
+Partition Block Size/Offset: 11814912
+Partition Block Count: 0
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: USERDATA
+Flash Filename: userdata.img
+FOTA Filename: remained
+
+
+--- Entry #78 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 70
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 0
+Partition Block Count: 34
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: PGPT
+Flash Filename: pgpt.img
+FOTA Filename: 
+
+
+--- Entry #79 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 71
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 34
+Partition Block Count: 24
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: PIT
+Flash Filename: SDM660.pit
+FOTA Filename: 
+
+
+--- Entry #80 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 72
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 58
+Partition Block Count: 256
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: MD5
+Flash Filename: md5.img
+FOTA Filename: 
+
+
+--- Entry #81 ---
+Binary Type: 0 (AP)
+Device Type: 2 (MMC)
+Identifier: 73
+Attributes: 5 (Read/Write)
+Update Attributes: 1 (FOTA)
+Partition Block Size/Offset: 30535647
+Partition Block Count: 33
+File Offset (Obsolete): 0
+File Size (Obsolete): 0
+Partition Name: SGPT
+Flash Filename: sgpt.img
+FOTA Filename: 
+
+Ending session...
+Rebooting device...
+Releasing device interface...
+

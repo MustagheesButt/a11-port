@@ -1,0 +1,23 @@
+#!/bin/sh
+# Trim the Phosh session on the A11: stop services that do nothing on this phone.
+set -e
+# GNOME settings daemons with no use here:
+#  Color (ICC profiles), Datetime (timezone from location), Housekeeping (disk-full
+#  warnings, thumbnail cache), PrintNotifications (printers), Sharing (remote
+#  desktop/media sharing), Smartcard, UsbProtection (USBGuard).
+for c in Color Datetime Housekeeping PrintNotifications Sharing Smartcard UsbProtection; do
+  systemctl --global mask org.gnome.SettingsDaemon.$c.target org.gnome.SettingsDaemon.$c.service
+done
+# ibus: squeekboard is the input method.
+systemctl --global mask org.freedesktop.IBus.session.GNOME.service
+# udisks volume monitor (and with it udisksd): no removable media is used.
+systemctl --global mask gvfs-udisks2-volume-monitor.service
+# Session-wide: fewer malloc arenas (each thread otherwise gets its own heap).
+install -d /etc/environment.d
+printf '# Fewer glibc malloc arenas in the session (A11: 1.76 GB RAM)\nMALLOC_ARENA_MAX=2\n' > /etc/environment.d/50-a11-malloc.conf
+# Autostart entries: location demo agent, file indexer, calendar alarms.
+A=/home/alarm/.config/autostart; install -d -o alarm -g alarm /home/alarm/.config $A
+for f in geoclue-demo-agent localsearch-3 org.gnome.Evolution-alarm-notify; do
+  printf '[Desktop Entry]\nType=Application\nName=%s\nHidden=true\n' $f > $A/$f.desktop
+done
+chown -R alarm:alarm $A

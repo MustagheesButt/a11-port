@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Themes
+Comment=Change the look of the phone
+Exec=/usr/local/bin/a11-themes-app
+Icon=org.a11.Themes
+Categories=Settings;DesktopSettings;
+Keywords=theme;wallpaper;colors;look;
+StartupNotify=true
+X-Purism-FormFactor=Workstation;Mobile;

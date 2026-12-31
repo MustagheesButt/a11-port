@@ -1,0 +1,22 @@
+/* a11: Firefox's window on a 360-point-wide phone. Only Firefox's own UI. */
+@-moz-document url(chrome://browser/content/browser.xhtml) {
+  /* Desktop Firefox refuses to get narrower than about 450 points. */
+  :root, #main-window, #navigator-toolbox, toolbar, #nav-bar, #TabsToolbar,
+  #urlbar-container, #urlbar, #search-container, #tabbrowser-tabs {
+    min-width: 0 !important;
+  }
+  #urlbar-container { flex-shrink: 1 !important; width: auto !important; }
+
+  /* Buttons that don't fit or aren't needed on a phone (swipe in from an edge is Back). */
+  .titlebar-buttonbox-container, .titlebar-spacer, #firefox-view-button, #forward-button,
+  #home-button, #sidebar-button, #fxa-toolbar-menu-button, #save-to-pocket-button,
+  #unified-extensions-button, #star-button-box, #picture-in-picture-button,
+  #translations-button, #reader-mode-button, #tracking-protection-icon-container,
+  #library-button, #downloads-button[hidden], #sidebar-main {
+    display: none !important;
+  }
+
+  /* Tabs: narrower, so a few fit; the list-all-tabs button handles the rest. */
+  .tabbrowser-tab { min-width: 64px !important; }
+  .tabbrowser-tab[pinned] { min-width: 0 !important; }
+}

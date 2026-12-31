@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Themes: pick an a11-theme on the phone. A front end to /usr/local/bin/a11-theme."""
+import importlib.machinery
+import importlib.util
+import os
+import sys
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
+
+A11_THEME = "/usr/local/bin/a11-theme"
+_loader = importlib.machinery.SourceFileLoader("a11theme", A11_THEME)
+at = importlib.util.module_from_spec(importlib.util.spec_from_loader("a11theme", _loader))
+_loader.exec_module(at)
+
+SWATCHES = ("bg_solid", "surface", "accent", "accent2", "fg")
+
+
+_swatch_css = Gtk.CssProvider()
+_swatch_rules = {}
+
+
+def swatch(color):
+    """A round colour chip, styled through one shared CSS provider."""
+    rgba = Gdk.RGBA()
+    if not rgba.parse(color):
+        rgba.parse("#888888")
+    cls = _swatch_rules.setdefault(rgba.to_string(), f"a11-swatch-{len(_swatch_rules)}")
+    chip = Gtk.Box(width_request=24, height_request=24, valign=Gtk.Align.CENTER,
+                   css_classes=["a11-swatch", cls])
+    return chip
+
+
+def load_swatch_css():
+    rules = [".a11-swatch { border-radius: 99px; box-shadow: 0 0 0 1px alpha(currentColor, 0.25); }"]
+    rules += [f".{cls} {{ background-color: {color}; }}" for color, cls in _swatch_rules.items()]
+    _swatch_css.load_from_string("\n".join(rules))
+    Gtk.StyleContext.add_provider_for_display(
+        Gdk.Display.get_default(), _swatch_css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
+
+class ThemesWindow(Adw.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title="Themes", default_width=360, default_height=720)
+        self.user = at.session_user()
+        self.toasts = Adw.ToastOverlay()
+        view = Adw.ToolbarView()
+        view.add_top_bar(Adw.HeaderBar())
+        scroller = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        self.list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18,
+                            margin_top=12, margin_bottom=24, margin_start=12, margin_end=12)
+        clamp = Adw.Clamp(maximum_size=520, child=self.list)
+        scroller.set_child(clamp)
+        view.set_content(scroller)
+        self.toasts.set_child(view)
+        self.set_content(self.toasts)
+        self.fill()
+
+    def fill(self):
+        while (child := self.list.get_first_child()) is not None:
+            self.list.remove(child)
+        current = at.current(self.user)
+        for tid, path in at.all_themes(self.user).items():
+            try:
+                values, _ = at.load(path)
+            except Exception as e:  # a broken theme shouldn't hide the others
+                self.list.append(Gtk.Label(label=f"{tid}: {e}", wrap=True))
+                continue
+            self.list.append(self.card(tid, path, values, tid == current))
+        load_swatch_css()
+
+    def card(self, tid, path, v, is_current):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=["card"])
+        wall = os.path.join(path, v["wallpaper"]) if v["wallpaper"] else ""
+        if wall and os.path.isfile(wall):
+            pic = Gtk.Picture.new_for_filename(wall)
+            pic.set_content_fit(Gtk.ContentFit.COVER)
+            pic.set_size_request(-1, 180)
+            pic.set_overflow(Gtk.Overflow.HIDDEN)
+            box.append(pic)
+        else:
+            stock = Gtk.Box(height_request=180)
+            stock.append(Gtk.Label(label="Stock Phosh", hexpand=True, css_classes=["title-2", "dim-label"]))
+            box.append(stock)
+
+        info = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6,
+                       margin_top=12, margin_bottom=12, margin_start=12, margin_end=12)
+        title = Gtk.Label(label=v["name"] or tid, xalign=0, css_classes=["title-3"])
+        desc = Gtk.Label(label=v["description"], xalign=0, wrap=True, css_classes=["dim-label"])
+        row = Gtk.Box(spacing=6)
+        if not v["stock"]:
+            for key in SWATCHES:
+                row.append(swatch(v[key]))
+        row.append(Gtk.Box(hexpand=True))
+        button = Gtk.Button(label="Current" if is_current else "Apply",
+                            css_classes=["pill"] if is_current else ["pill", "suggested-action"],
+                            sensitive=not is_current, valign=Gtk.Align.CENTER)
+        button.connect("clicked", self.on_apply, tid, v["name"] or tid)
+        row.append(button)
+        info.append(title)
+        info.append(desc)
+        info.append(row)
+        box.append(info)
+        return box
+
+    def on_apply(self, _button, tid, name):
+        dialog = Adw.AlertDialog(
+            heading=f"Apply {name}?",
+            body="Phosh restarts to load the new look and comes back on the lock screen "
+                 "after about 30 seconds. Open apps are closed.")
+        dialog.add_response("cancel", "Cancel")
+        dialog.add_response("apply", "Apply")
+        dialog.set_response_appearance("apply", Adw.ResponseAppearance.SUGGESTED)
+        dialog.connect("response", self.on_response, tid)
+        dialog.present(self)
+
+    def on_response(self, _dialog, response, tid):
+        if response != "apply":
+            return
+        proc = Gio.Subprocess.new([A11_THEME, "apply", tid],
+                                  Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_MERGE)
+        proc.communicate_utf8_async(None, None, self.on_done, tid)
+        self.toasts.add_toast(Adw.Toast(title="Applying… Phosh will restart"))
+
+    def on_done(self, proc, result, tid):
+        _ok, out, _err = proc.communicate_utf8_finish(result)
+        if proc.get_exit_status() != 0:
+            self.toasts.add_toast(Adw.Toast(title=(out or "failed").strip().splitlines()[-1], timeout=8))
+            self.fill()
+
+
+class ThemesApp(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id="org.a11.Themes", flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+
+    def do_activate(self):
+        win = self.props.active_window or ThemesWindow(self)
+        win.present()
+
+
+if __name__ == "__main__":
+    sys.exit(ThemesApp().run(sys.argv))

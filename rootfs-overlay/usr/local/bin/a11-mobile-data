@@ -1,0 +1,52 @@
+#!/bin/sh
+# Mobile data on the Galaxy A11 through ModemManager (modem over QRTR, data over IPA v2).
+#   a11-mobile-data up [apn]   enable the modem, connect, configure the interface
+#   a11-mobile-data down       disconnect and remove the configuration
+#   a11-mobile-data status     show registration, signal and the data interface
+# The APN defaults to the network's initial-bearer APN. The default route gets
+# metric 700, so Wi-Fi (lower metric) stays preferred while it is connected.
+set -e
+METRIC=700
+
+modem() { mmcli -L | grep -oE 'Modem/[0-9]+' | head -1 | cut -d/ -f2; }
+bearer() { mmcli -m "$1" | grep -oE 'Bearer/[0-9]+' | tail -1 | cut -d/ -f2; }
+field() { mmcli -b "$1" | awk -F': ' -v k="$2" '$1 ~ k"$" {print $2; exit}'; }
+
+M=$(modem)
+[ -n "$M" ] || { echo "no modem (is ModemManager running?)" >&2; exit 1; }
+
+case "$1" in
+up)
+	mmcli -m "$M" -e >/dev/null
+	APN=${2:-$(mmcli -m "$M" | awk -F': ' '/initial bearer apn/ {print $2; exit}')}
+	[ -n "$APN" ] || { echo "no APN: pass one, e.g. a11-mobile-data up internet" >&2; exit 1; }
+	mmcli -m "$M" --simple-connect="apn=$APN,ip-type=ipv4" >/dev/null
+	B=$(bearer "$M")
+	IF=$(field "$B" interface); ADDR=$(field "$B" address); PFX=$(field "$B" prefix)
+	DNS=$(field "$B" dns | tr -d ,)
+	ip link set rmnet_ipa0 up
+	ip link set "$IF" up
+	ip addr flush dev "$IF"
+	ip addr add "$ADDR/$PFX" dev "$IF"
+	ip route replace default dev "$IF" metric $METRIC
+	resolvectl dns "$IF" $DNS
+	resolvectl default-route "$IF" yes
+	echo "connected: $IF (APN $APN)"
+	;;
+down)
+	B=$(bearer "$M")
+	if [ -n "$B" ]; then
+		IF=$(field "$B" interface)
+		[ -n "$IF" ] && { resolvectl revert "$IF" 2>/dev/null || true; ip addr flush dev "$IF" 2>/dev/null || true; }
+	fi
+	mmcli -m "$M" --simple-disconnect >/dev/null || true
+	echo disconnected
+	;;
+status)
+	mmcli -m "$M" | grep -E ' state:|access tech|signal quality|operator name|registration'
+	B=$(bearer "$M")
+	[ -n "$B" ] && mmcli -b "$B" | grep -E 'connected|interface' || true
+	;;
+*)
+	sed -n '3,7p' "$0"; exit 1 ;;
+esac

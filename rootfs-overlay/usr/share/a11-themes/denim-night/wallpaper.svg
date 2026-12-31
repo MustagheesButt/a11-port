@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1560" viewBox="0 0 720 1560">
+  <!-- Denim Night wallpaper for the a11-theme set. Original artwork. -->
+  <defs>
+    <linearGradient id="night" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#0a1130"/>
+      <stop offset="0.55" stop-color="#1b2a62"/>
+      <stop offset="1" stop-color="#34489a"/>
+    </linearGradient>
+    <!-- twill: the diagonal weave of denim -->
+    <pattern id="twill" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">
+      <rect width="8" height="8" fill="none"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#ffffff" stroke-opacity="0.05" stroke-width="3"/>
+    </pattern>
+    <radialGradient id="glowblue" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#8ec9ff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#8ec9ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowpink" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ff9ccb" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#ff9ccb" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="bubble" cx="0.38" cy="0.32" r="0.68">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.7"/>
+      <stop offset="0.35" stop-color="#a8d6ff" stop-opacity="0.12"/>
+      <stop offset="0.85" stop-color="#8ec9ff" stop-opacity="0.1"/>
+      <stop offset="1" stop-color="#cfe8ff" stop-opacity="0.6"/>
+    </radialGradient>
+    <path id="spark" d="M0,-24 C2.5,-5 5,-2.5 24,0 C5,2.5 2.5,5 0,24 C-2.5,5 -5,2.5 -24,0 C-5,-2.5 -2.5,-5 0,-24Z"/>
+    <path id="heart" d="M0,8 C-14,-2 -12,-16 -3,-14 C-1,-13.5 0,-12 0,-10 C0,-12 1,-13.5 3,-14 C12,-16 14,-2 0,8Z"/>
+  </defs>
+
+  <rect width="720" height="1560" fill="url(#night)"/>
+  <rect width="720" height="1560" fill="url(#twill)"/>
+
+  <!-- glows -->
+  <circle cx="620" cy="260" r="260" fill="url(#glowblue)"/>
+  <circle cx="80" cy="1180" r="300" fill="url(#glowpink)"/>
+  <circle cx="560" cy="1460" r="220" fill="url(#glowblue)"/>
+
+  <!-- a seam with orange stitching, like a pocket edge -->
+  <path d="M-20,1010 C180,940 420,1080 740,960" fill="none" stroke="#0a1130" stroke-opacity="0.35" stroke-width="22"/>
+  <path d="M-20,996 C180,926 420,1066 740,946" fill="none" stroke="#e8b36b" stroke-opacity="0.7"
+        stroke-width="3" stroke-dasharray="12 8" stroke-linecap="round"/>
+  <path d="M-20,1024 C180,954 420,1094 740,974" fill="none" stroke="#e8b36b" stroke-opacity="0.7"
+        stroke-width="3" stroke-dasharray="12 8" stroke-linecap="round"/>
+
+  <!-- bubbles -->
+  <g stroke="#cfe8ff" stroke-opacity="0.45" stroke-width="2">
+    <circle cx="110" cy="200" r="46" fill="url(#bubble)"/>
+    <circle cx="650" cy="470" r="56" fill="url(#bubble)"/>
+    <circle cx="180" cy="840" r="26" fill="url(#bubble)"/>
+    <circle cx="480" cy="1250" r="58" fill="url(#bubble)"/>
+    <circle cx="120" cy="1450" r="34" fill="url(#bubble)"/>
+  </g>
+
+  <!-- sparkles and stars -->
+  <g fill="#ffffff" opacity="0.95">
+    <use href="#spark" transform="translate(560,120) scale(0.9)"/>
+    <use href="#spark" transform="translate(90,620) scale(0.6)"/>
+    <use href="#spark" transform="translate(400,1180) scale(0.8)"/>
+    <use href="#spark" transform="translate(650,1380) scale(0.6)"/>
+  </g>
+  <g fill="#ffb3d9">
+    <use href="#spark" transform="translate(270,170) scale(0.45)"/>
+    <use href="#spark" transform="translate(600,900) scale(0.5)"/>
+    <use href="#spark" transform="translate(240,1320) scale(0.55)"/>
+  </g>
+  <g fill="#a9d8ff">
+    <use href="#spark" transform="translate(680,480) scale(0.4)"/>
+    <use href="#spark" transform="translate(40,1000) scale(0.45)"/>
+  </g>
+  <g fill="#ffffff" opacity="0.6">
+    <circle cx="350" cy="90" r="2"/><circle cx="460" cy="330" r="1.5"/><circle cx="40" cy="420" r="2"/>
+    <circle cx="660" cy="590" r="1.5"/><circle cx="300" cy="760" r="2"/><circle cx="520" cy="1080" r="1.5"/>
+    <circle cx="200" cy="1120" r="2"/><circle cx="690" cy="1220" r="2"/><circle cx="380" cy="1500" r="1.5"/>
+  </g>
+
+  <!-- hearts -->
+  <g fill="#ff9ccb" opacity="0.85">
+    <use href="#heart" transform="translate(620,1120) scale(1.2) rotate(-12)"/>
+    <use href="#heart" transform="translate(300,1400) scale(1.5) rotate(10)"/>
+  </g>
+  <g fill="#8ec9ff" opacity="0.8">
+    <use href="#heart" transform="translate(220,500) scale(1.0) rotate(12)"/>
+  </g>
+</svg>

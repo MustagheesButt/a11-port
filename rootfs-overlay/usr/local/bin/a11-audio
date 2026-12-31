@@ -1,0 +1,34 @@
+#!/bin/sh
+# Route audio on the Galaxy A11 (msm8953 internal codec, mainline names).
+#   a11-audio speaker|earpiece|headphones|off      select the playback output
+#   a11-audio mic main|headset|off                 select the capture input
+# Playback: hw:0,0 (MultiMedia1). Capture: hw:0,1 (MultiMedia2).
+c() { amixer -c0 -q cset name="$1" "$2"; }
+
+out_off() {
+	c 'RX1 MIX1 INP1' ZERO; c 'RX2 MIX1 INP1' ZERO; c 'RX3 MIX1 INP1' ZERO
+	c 'SPK DAC Switch' 0; c 'EAR_S' ZERO; c 'HPHL' ZERO; c 'HPHR' ZERO
+}
+
+case "$1" in
+speaker|earpiece|headphones)
+	out_off
+	c 'PRI_MI2S_RX Audio Mixer MultiMedia1' 1
+	case "$1" in
+	speaker)    c 'RX3 MIX1 INP1' RX1; c 'RX3 Digital Volume' 84; c 'SPK DAC Switch' 1 ;;
+	earpiece)   c 'RX1 MIX1 INP1' RX1; c 'RDAC2 MUX' RX1; c 'RX1 Digital Volume' 84; c 'EAR_S' Switch ;;
+	headphones) c 'RX1 MIX1 INP1' RX1; c 'RX2 MIX1 INP1' RX2; c 'RDAC2 MUX' RX2
+	            c 'RX1 Digital Volume' 84; c 'RX2 Digital Volume' 84; c 'HPHL' Switch; c 'HPHR' Switch ;;
+	esac ;;
+off)
+	out_off; c 'PRI_MI2S_RX Audio Mixer MultiMedia1' 0 ;;
+mic)
+	c 'MultiMedia2 Mixer TERT_MI2S_TX' 1
+	case "$2" in
+	main)    c 'DEC1 MUX' ADC1; c 'ADC1 Volume' 6; c 'TX1 Digital Volume' 84 ;;
+	headset) c 'ADC2 MUX' INP2; c 'DEC1 MUX' ADC2; c 'ADC2 Volume' 6; c 'TX1 Digital Volume' 84 ;;
+	off|*)   c 'DEC1 MUX' ZERO; c 'MultiMedia2 Mixer TERT_MI2S_TX' 0 ;;
+	esac ;;
+*)
+	sed -n '2,5p' "$0"; exit 1 ;;
+esac

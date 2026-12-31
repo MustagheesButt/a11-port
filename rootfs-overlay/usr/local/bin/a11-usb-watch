@@ -1,0 +1,42 @@
+#!/bin/sh
+# Keep the USB network gadget link alive.
+#
+# The USB link to a computer sometimes drops and does not come back until the cable is
+# replugged: the PMI632 Type-C block only notices a partner when VBUS changes, so the
+# Type-C driver can miss a cable that is already attached, and the controller can lose
+# the link on a role change. Re-initializing the controller (role host, then device)
+# brings the link back. Check every 3 s; cycle the role once per outage:
+#  - the link was up and has been down for about 10 s, or
+#  - the link never came up within about 60 s.
+# A hub (host role, set by the Type-C driver) is left alone.
+RS=/sys/class/usb_role/7000000.usb-role-switch/role
+
+udc_state() {
+	s=$(cat /sys/class/udc/*/state 2>/dev/null | head -n 1)
+	echo "${s:-none}"
+}
+
+cycle() {
+	echo "$1: re-initializing USB (role host, then device)"
+	echo host > "$RS"
+	sleep 2
+	echo device > "$RS"
+}
+
+was_up=0; down=0; cycled=0
+while sleep 3; do
+	[ "$(cat "$RS")" = host ] && { down=0; continue; }
+	st=$(udc_state)
+	if [ "$st" = configured ]; then
+		[ "$was_up" = 0 ] && echo "USB link up"
+		was_up=1; down=0; cycled=0
+		continue
+	fi
+	down=$((down + 1))
+	[ "$cycled" = 1 ] && continue
+	if [ "$was_up" = 1 ] && [ "$down" -ge 3 ]; then
+		cycle "USB link lost ($st)"; cycled=1; was_up=0; down=0
+	elif [ "$was_up" = 0 ] && [ "$down" -ge 20 ]; then
+		cycle "no USB link after 60 s ($st)"; cycled=1; down=0
+	fi
+done

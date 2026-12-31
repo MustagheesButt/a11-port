@@ -1,0 +1,267 @@
+#!/usr/bin/env python3
+"""a11-theme: switch the A11's Phosh look between themes.
+
+A theme is a folder with a theme.ini (and usually wallpaper.svg), in
+/usr/share/a11-themes/ or ~/.local/share/a11-themes/ (a user folder of the same
+name wins). Applying one fills the templates in /usr/share/a11-themes/_templates
+with the theme's values, writes them as the user's GTK3 and GTK4 stylesheets,
+sets the GNOME settings it names, and restarts Phosh, which reads GTK3
+stylesheets only at start (the session comes back on the lock screen).
+
+  a11-theme list               themes: id, name, light/dark
+  a11-theme current            the applied theme
+  a11-theme show ID            the values a theme resolves to
+  a11-theme apply ID [--no-restart]
+
+Run as root, it acts on the session user (uid 1000).
+"""
+import configparser
+import os
+import pwd
+import re
+import shutil
+import string
+import subprocess
+import sys
+
+SYSTEM_DIR = "/usr/share/a11-themes"
+TEMPLATES = os.path.join(SYSTEM_DIR, "_templates")
+IMPORT_LINE = '@import url("a11-theme.css");'
+
+# Every value a template may use, with its default. Colours may be any CSS
+# colour; derived defaults refer to other keys as {key}.
+DEFAULTS = {
+    # [Theme]
+    "name": "", "description": "", "variant": "dark", "font": "Adwaita Sans",
+    "font_size": "11", "clock_font": "{font}", "clock_weight": "300",
+    "clock_spacing": "0", "radius": "18", "key_radius": "8",
+    "adw_accent": "blue", "wallpaper": "", "lockscreen": "{wallpaper}",
+    # [Colors]: shell
+    "bg": "#000000", "bg_solid": "{bg}", "fg": "#ffffff",
+    "surface": "#282828", "surface_alt": "#474747",
+    "accent": "#3584e4", "accent_fg": "#ffffff", "accent2": "{accent}",
+    "accent_text": "{accent}", "border": "rgba(255,255,255,0.1)",
+    "lock_fg": "{fg}", "lock_hint": "{lock_fg}", "lock_hint_shadow": "{text_shadow}",
+    "keypad_bg": "transparent",
+    "text_shadow": "1px 1px 1.1px rgba(0,0,0,0.3)",
+    "clock_shadow": "1px 1px 1.1px rgba(0,0,0,0.6)", "card_shadow": "none",
+    # [Colors]: keyboard
+    "kbd_bg": "{bg_solid}", "key_bg": "{surface}", "key_fg": "{fg}",
+    "key_special": "{surface_alt}", "key_active": "{accent}",
+    "key_shadow": "rgba(0,0,0,0.2)",
+    # [Colors]: apps (GTK4 / libadwaita)
+    "app_bg": "{bg_solid}", "app_fg": "{fg}", "app_view": "{surface}",
+    "app_header": "{bg_solid}", "app_card": "{surface}",
+}
+
+
+class ThemeError(Exception):
+    pass
+
+
+def session_user():
+    if os.geteuid() == 0:
+        return pwd.getpwuid(1000)
+    return pwd.getpwuid(os.geteuid())
+
+
+def theme_dirs(user):
+    return [os.path.join(user.pw_dir, ".local/share/a11-themes"), SYSTEM_DIR]
+
+
+def find_theme(user, theme_id):
+    if not theme_id or "/" in theme_id or theme_id.startswith((".", "_")):
+        raise ThemeError(f"bad theme id: {theme_id!r}")
+    for d in theme_dirs(user):
+        path = os.path.join(d, theme_id)
+        if os.path.isfile(os.path.join(path, "theme.ini")):
+            return path
+    raise ThemeError(f"no theme {theme_id!r} in {' or '.join(theme_dirs(user))}")
+
+
+def all_themes(user):
+    seen = {}
+    for d in reversed(theme_dirs(user)):
+        if not os.path.isdir(d):
+            continue
+        for name in sorted(os.listdir(d)):
+            if not name.startswith(("_", ".")) and os.path.isfile(os.path.join(d, name, "theme.ini")):
+                seen[name] = os.path.join(d, name)
+    return dict(sorted(seen.items()))
+
+
+def load(path):
+    ini = configparser.ConfigParser(interpolation=None)
+    ini.optionxform = str
+    with open(os.path.join(path, "theme.ini")) as f:
+        ini.read_file(f)
+    values = dict(DEFAULTS)
+    for section in ("Theme", "Colors"):
+        if ini.has_section(section):
+            for k, v in ini.items(section):
+                values[k.lower().replace("-", "_")] = v.strip()
+    # Resolve {key} references (a few rounds covers chains like kbd_bg -> bg_solid -> bg).
+    ref = re.compile(r"\{([a-z0-9_]+)\}")
+    for _ in range(4):
+        values = {k: ref.sub(lambda m: values.get(m.group(1), m.group(0)), v)
+                  for k, v in values.items()}
+    gsettings = []
+    if ini.has_section("GSettings"):
+        for k, v in ini.items("GSettings"):
+            schema, _, key = k.rpartition(" ")
+            if not schema:
+                raise ThemeError(f"[GSettings] {k}: want 'schema key = value'")
+            gsettings.append((schema.strip(), key.strip(), v.strip()))
+    values["stock"] = ini.getboolean("Theme", "Stock", fallback=False)
+    return values, gsettings
+
+
+def run_as(user, argv, check=True):
+    env = dict(os.environ,
+               XDG_RUNTIME_DIR=f"/run/user/{user.pw_uid}",
+               DBUS_SESSION_BUS_ADDRESS=f"unix:path=/run/user/{user.pw_uid}/bus",
+               HOME=user.pw_dir)
+    if os.geteuid() == 0:
+        argv = ["runuser", "-u", user.pw_name, "--"] + argv
+    return subprocess.run(argv, env=env, check=check, capture_output=True, text=True)
+
+
+def give_to_user(user, path):
+    """Run as root, hand path and its folders up to the home folder to the user."""
+    if os.geteuid() != 0:
+        return
+    while path.startswith(user.pw_dir + "/"):
+        os.chown(path, user.pw_uid, user.pw_gid)
+        path = os.path.dirname(path)
+
+
+def write_user_file(user, path, data, mode="w"):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, mode) as f:
+        f.write(data)
+    give_to_user(user, path)
+
+
+def ensure_import(user, gtk_dir):
+    """gtk.css imports a11-theme.css; anything else the user put there stays."""
+    path = os.path.join(gtk_dir, "gtk.css")
+    old = open(path).read() if os.path.exists(path) else ""
+    if IMPORT_LINE not in old:
+        write_user_file(user, path, IMPORT_LINE + "\n" + old)
+
+
+def render_svg(user, src, dst):
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    if src.endswith(".svg"):
+        subprocess.run(["rsvg-convert", "-w", "720", "-h", "1560", "-o", dst, src], check=True)
+    else:
+        shutil.copyfile(src, dst)
+    give_to_user(user, dst)
+
+
+def apply(theme_id, restart=True):
+    user = session_user()
+    path = find_theme(user, theme_id)
+    v, gsettings = load(path)
+    cfg = os.path.join(user.pw_dir, ".config")
+    out = os.path.join(user.pw_dir, ".local/share/a11-themes/_applied")
+
+    # Wallpapers, rendered to PNG at the panel's size.
+    pics = {}
+    for key in ("wallpaper", "lockscreen"):
+        if v[key]:
+            src = os.path.join(path, v[key])
+            if not os.path.isfile(src):
+                raise ThemeError(f"{key} {src} missing")
+            dst = os.path.join(out, f"{theme_id}-{key}.png")
+            render_svg(user, src, dst)
+            pics[key] = dst
+    v["lock_image"] = f'url("file://{pics["lockscreen"]}")' if "lockscreen" in pics else "none"
+
+    for kind, gtk in (("gtk3", "gtk-3.0"), ("gtk4", "gtk-4.0")):
+        extra = os.path.join(path, f"extra-{kind}.css")
+        v[f"extra_{kind}"] = open(extra).read() if os.path.isfile(extra) else ""
+        if v["stock"]:
+            css = f"/* a11-theme: {theme_id} is the stock look, nothing to override. */\n" + v[f"extra_{kind}"]
+        else:
+            with open(os.path.join(TEMPLATES, f"{kind}.css")) as f:
+                css = string.Template(f.read()).safe_substitute(v)
+        gtk_dir = os.path.join(cfg, gtk)
+        write_user_file(user, os.path.join(gtk_dir, "a11-theme.css"), css)
+        ensure_import(user, gtk_dir)
+
+    # GNOME settings.
+    iface = "org.gnome.desktop.interface"
+    sets = [] if v["stock"] else [
+        (iface, "color-scheme", "prefer-dark" if v["variant"] == "dark" else "prefer-light"),
+        (iface, "accent-color", v["adw_accent"]),
+        (iface, "font-name", f'{v["font"]} {v["font_size"]}'),
+    ]
+    resets = [(iface, "color-scheme"), (iface, "accent-color"), (iface, "font-name")] if v["stock"] else []
+    for schema in ("org.gnome.desktop.background", "org.gnome.desktop.screensaver"):
+        if "wallpaper" in pics:
+            uri = "file://" + (pics["lockscreen"] if schema.endswith("screensaver") else pics["wallpaper"])
+            sets += [(schema, "picture-uri", uri), (schema, "picture-options", "zoom")]
+            if schema.endswith("background"):
+                sets.append((schema, "picture-uri-dark", uri))
+        else:
+            resets += [(schema, "picture-uri"), (schema, "picture-options")]
+            if schema.endswith("background"):
+                resets.append((schema, "picture-uri-dark"))
+    sets += gsettings
+    for schema, key in resets:
+        run_as(user, ["gsettings", "reset", schema, key], check=False)
+    for schema, key, value in sets:
+        r = run_as(user, ["gsettings", "set", schema, key, value], check=False)
+        if r.returncode:
+            print(f"warning: gsettings set {schema} {key}: {r.stderr.strip()}", file=sys.stderr)
+
+    write_user_file(user, os.path.join(cfg, "a11-theme/current"), theme_id + "\n")
+    print(f"applied {theme_id} ({v['name']})")
+
+    if restart:
+        print("restarting Phosh (back on the lock screen in about 30 s)")
+        subprocess.run(["systemctl", "restart", "--no-block", "phosh.service"], check=True)
+
+
+def current(user):
+    try:
+        return open(os.path.join(user.pw_dir, ".config/a11-theme/current")).read().strip()
+    except OSError:
+        return "phosh"
+
+
+def main(argv):
+    if len(argv) < 2 or argv[1] in ("-h", "--help", "help"):
+        print(__doc__.strip())
+        return 0
+    user = session_user()
+    cmd = argv[1]
+    try:
+        if cmd == "list":
+            cur = current(user)
+            for tid, path in all_themes(user).items():
+                v, _ = load(path)
+                mark = "*" if tid == cur else " "
+                print(f"{mark} {tid:16} {v['name'] or tid:20} {v['variant']:5}  {v['description']}")
+        elif cmd == "current":
+            print(current(user))
+        elif cmd == "show" and len(argv) == 3:
+            v, gs = load(find_theme(user, argv[2]))
+            for k in sorted(v):
+                print(f"{k} = {v[k]}")
+            for s in gs:
+                print("gsettings:", *s)
+        elif cmd == "apply" and len(argv) in (3, 4):
+            apply(argv[2], restart="--no-restart" not in argv[3:])
+        else:
+            print(__doc__.strip(), file=sys.stderr)
+            return 2
+    except (ThemeError, configparser.Error, subprocess.CalledProcessError) as e:
+        print(f"a11-theme: {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

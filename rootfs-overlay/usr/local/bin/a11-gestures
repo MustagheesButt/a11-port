@@ -1,0 +1,288 @@
+#!/usr/bin/env python3
+"""a11-gestures: Android-style gestures for Phosh.
+
+Edge swipes:
+Puts a thin invisible strip along the left and right screen edges (a
+wlr-layer-shell surface on the "top" layer, below the lock screen). A swipe
+that starts on a strip and moves inward runs that edge's action; "back"
+presses the Back key of the app in front (known from
+wlr-foreign-toplevel-management), sent with wtype.
+
+Double tap an empty spot on the lock or home screen to turn the screen off:
+see /usr/local/lib/a11-gestures/doubletap.py.
+
+Settings: /etc/a11-gestures.conf, then ~/.config/a11-gestures.conf.
+Runs as a systemd user service (a11-gestures.service) in the Phosh session.
+  a11-gestures            run
+  a11-gestures --debug    run and print every touch and action
+"""
+import configparser
+import mmap
+import os
+import select
+import shutil
+import signal
+import struct
+import subprocess
+import sys
+
+sys.path.insert(0, "/usr/local/lib/a11-gestures")
+
+from pywayland.client import Display  # noqa: E402
+from pywayland.protocol.wayland import WlCompositor, WlSeat, WlShm  # noqa: E402
+from protocols.wlr_foreign_toplevel_management_unstable_v1 import ZwlrForeignToplevelManagerV1  # noqa: E402
+from protocols.wlr_layer_shell_unstable_v1 import ZwlrLayerShellV1  # noqa: E402
+
+DEBUG = "--debug" in sys.argv
+LAYER_TOP = 2
+ANCHOR = {"top": 1, "bottom": 2, "left": 4, "right": 8}
+CAP_TOUCH = 4
+STATE_ACTIVATED = 2
+SHM_ARGB8888 = 0
+POOL_ROWS = 4096  # taller than any configure we will get
+
+DEFAULT_CONF = """
+[Edges]
+left = back
+right = back
+width = 16
+distance = 56
+haptic = true
+
+[Back]
+default = alt+Left
+
+[DoubleTap]
+enabled = true
+places = lockscreen, home
+interval = 350
+slop = 30
+device = auto
+"""
+
+
+def log(*a):
+    if DEBUG:
+        print(*a, flush=True)
+
+
+def note(*a):
+    """Always logged (to the journal when run as a service)."""
+    print(*a, flush=True)
+
+
+def die(msg):
+    # os._exit: tearing down pywayland's objects at interpreter exit can crash.
+    print(f"a11-gestures: {msg}", file=sys.stderr, flush=True)
+    os._exit(1)
+
+
+def load_config():
+    conf = configparser.ConfigParser(interpolation=None, inline_comment_prefixes=(";", "#"))
+    conf.optionxform = str  # app ids are case sensitive
+    conf.read_string(DEFAULT_CONF)
+    conf.read(["/etc/a11-gestures.conf", os.path.expanduser("~/.config/a11-gestures.conf")])
+    return conf
+
+
+def wtype_args(spec):
+    """'alt+Left' -> wtype -M alt -k Left -m alt; 'Escape' -> wtype -k Escape."""
+    *mods, key = [p.strip() for p in spec.split("+")]
+    args = ["wtype"]
+    for m in mods:
+        args += ["-M", m.lower()]
+    args += ["-k", key]
+    for m in reversed(mods):
+        args += ["-m", m.lower()]
+    return args
+
+
+class Gestures:
+    def __init__(self, conf):
+        self.conf = conf
+        edges = conf["Edges"]
+        self.width = edges.getint("width")
+        self.distance = edges.getint("distance")
+        self.haptic = edges.getboolean("haptic") and shutil.which("fbcli")
+        self.actions = {e: edges.get(e, "none").strip() for e in ("left", "right")}
+        self.globals = {}
+        self.toplevels = {}  # handle -> {"app_id": str, "active": bool}
+        self.strips = {}  # wl_surface -> strip dict
+        self.touches = {}  # touch id -> state
+
+        self.display = Display()
+        self.display.connect()
+        registry = self.display.get_registry()
+        registry.dispatcher["global"] = self.on_global
+        self.display.roundtrip()
+        for need in ("wl_compositor", "wl_shm", "wl_seat", "zwlr_layer_shell_v1"):
+            if need not in self.globals:
+                die(f"the compositor has no {need}")
+        bind = lambda name, iface, ver: registry.bind(self.globals[name][0], iface,
+                                                      min(ver, self.globals[name][1]))
+        self.compositor = bind("wl_compositor", WlCompositor, 4)
+        self.shm = bind("wl_shm", WlShm, 1)
+        self.seat = bind("wl_seat", WlSeat, 5)
+        self.layer_shell = bind("zwlr_layer_shell_v1", ZwlrLayerShellV1, 4)
+        self.seat.dispatcher["capabilities"] = self.on_seat_caps
+        self.touch = None
+        if "zwlr_foreign_toplevel_manager_v1" in self.globals:
+            mgr = bind("zwlr_foreign_toplevel_manager_v1", ZwlrForeignToplevelManagerV1, 3)
+            mgr.dispatcher["toplevel"] = self.on_toplevel
+
+        # One shared-memory pool, all zeros: fully transparent strips.
+        self.stride = self.width * 4
+        size = self.stride * POOL_ROWS
+        fd = os.memfd_create("a11-gestures", os.MFD_CLOEXEC)
+        os.ftruncate(fd, size)
+        self.pool_map = mmap.mmap(fd, size)
+        self.pool = self.shm.create_pool(fd, size)
+        os.close(fd)
+
+        for edge, action in self.actions.items():
+            if action and action != "none":
+                self.add_strip(edge)
+
+        self.doubletap = None
+        if conf["DoubleTap"].getboolean("enabled"):
+            try:
+                from doubletap import DoubleTap
+                self.doubletap = DoubleTap(conf["DoubleTap"], self, log, note)
+            except (OSError, ValueError, ImportError) as e:
+                note(f"double tap off: {e}")
+
+    # --- globals and seat
+    def on_global(self, _registry, name, interface, version):
+        self.globals[interface] = (name, version)
+
+    def on_seat_caps(self, seat, caps):
+        if caps & CAP_TOUCH and self.touch is None:
+            self.touch = seat.get_touch()
+            t = self.touch.dispatcher
+            t["down"], t["motion"], t["up"], t["cancel"] = (
+                self.on_down, self.on_motion, self.on_up, self.on_cancel)
+            log("touch ready")
+
+    # --- the strips
+    def add_strip(self, edge):
+        surface = self.compositor.create_surface()
+        layer = self.layer_shell.get_layer_surface(surface, None, LAYER_TOP, "a11-gestures")
+        layer.set_anchor(ANCHOR["top"] | ANCHOR["bottom"] | ANCHOR[edge])
+        layer.set_size(self.width, 0)
+        layer.set_exclusive_zone(0)  # stay clear of the top bar, home bar and keyboard
+        layer.set_keyboard_interactivity(0)
+        strip = {"edge": edge, "surface": surface, "layer": layer, "buffer": None, "height": 0}
+        layer.dispatcher["configure"] = lambda l, serial, w, h: self.on_configure(strip, serial, h)
+        layer.dispatcher["closed"] = lambda l: die("strip closed by the compositor")
+        surface.commit()
+        self.strips[surface] = strip
+
+    def on_configure(self, strip, serial, height):
+        strip["layer"].ack_configure(serial)
+        height = max(1, min(height, POOL_ROWS))
+        if height != strip["height"]:
+            old = strip["buffer"]
+            strip["buffer"] = self.pool.create_buffer(0, self.width, height, self.stride, SHM_ARGB8888)
+            strip["height"] = height
+            strip["surface"].attach(strip["buffer"], 0, 0)
+            strip["surface"].damage(0, 0, self.width, height)
+            if old is not None:
+                old.destroy()
+            log(f"{strip['edge']} strip {self.width}x{height}")
+        strip["surface"].commit()
+
+    # --- touch
+    def on_down(self, _touch, _serial, _time, surface, tid, x, y):
+        strip = self.strips.get(surface)
+        if strip is None:
+            return
+        self.touches[tid] = {"edge": strip["edge"], "x0": x, "y0": y, "x": x, "y": y, "armed": False}
+        log(f"down {strip['edge']} {x:.0f},{y:.0f}")
+
+    def inward(self, t):
+        dx = t["x"] - t["x0"]
+        return dx if t["edge"] == "left" else -dx
+
+    def on_motion(self, _touch, _time, tid, x, y):
+        t = self.touches.get(tid)
+        if t is None:
+            return
+        t["x"], t["y"] = x, y
+        armed = self.inward(t) >= self.distance
+        if armed and not t["armed"] and self.haptic:
+            subprocess.Popen(["fbcli", "-E", "button-pressed"],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        t["armed"] = armed
+
+    def on_up(self, _touch, _serial, _time, tid):
+        t = self.touches.pop(tid, None)
+        if t is None:
+            return
+        dist, dy = self.inward(t), abs(t["y"] - t["y0"])
+        log(f"up {t['edge']} inward {dist:.0f} dy {dy:.0f}")
+        if dist >= self.distance and dy < dist * 1.5:
+            self.run(self.actions[t["edge"]])
+
+    def on_cancel(self, _touch):
+        self.touches.clear()
+
+    # --- apps
+    def on_toplevel(self, _mgr, handle):
+        info = {"app_id": "", "active": False}
+        self.toplevels[handle] = info
+        d = handle.dispatcher
+        d["app_id"] = lambda h, app_id: info.update(app_id=app_id)
+        d["state"] = lambda h, state: self.on_state(info, state)
+        d["closed"] = lambda h: self.toplevels.pop(h, None)
+
+    def on_state(self, info, state):
+        active = STATE_ACTIVATED in struct.unpack(f"{len(state) // 4}I", state)
+        if active and not info["active"]:
+            log(f"in front: {info['app_id']}")
+        info["active"] = active
+
+    def active_app(self):
+        for info in self.toplevels.values():
+            if info["active"]:
+                return info["app_id"]
+        return None
+
+    def run(self, action):
+        if action == "back":
+            app = self.active_app()
+            if app is None:
+                note("back: no app in front")
+                return
+            spec = self.conf["Back"].get(app, self.conf["Back"]["default"]).strip()
+            if not spec:
+                note(f"back: disabled for {app}")
+                return
+            note(f"back: {app} -> {spec}")
+        elif action.startswith("key:"):
+            spec = action[4:].strip()
+        else:
+            note(f"unknown action {action!r}")
+            return
+        subprocess.Popen(wtype_args(spec), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def loop(self):
+        wl_fd = self.display.get_fd()
+        fds = [wl_fd] + ([self.doubletap.fd] if self.doubletap else [])
+        while True:
+            if self.display.dispatch(block=False) == -1:  # events already read
+                break
+            self.display.flush()
+            ready, _, _ = select.select(fds, [], [])
+            if wl_fd in ready and self.display.dispatch(block=True) == -1:
+                break
+            if self.doubletap and self.doubletap.fd in ready:
+                self.doubletap.read()
+        die("lost the Wayland connection")
+
+
+if __name__ == "__main__":
+    if "-h" in sys.argv or "--help" in sys.argv:
+        print(__doc__.strip())
+        sys.exit(0)
+    signal.signal(signal.SIGCHLD, signal.SIG_IGN)  # reap wtype and fbcli
+    Gestures(load_config()).loop()

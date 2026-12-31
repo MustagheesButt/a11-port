@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Web
+Exec=epiphany
+NoDisplay=true
+# a11: hidden from the app grid; Firefox replaces it (see the port README)

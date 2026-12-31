@@ -1,0 +1,15 @@
+[Unit]
+Description=Default audio routes (speaker, main mic)
+After=sound.target
+Wants=sound.target
+
+[Service]
+Type=oneshot
+# The sound card appears once the ADSP has booted; wait for it.
+ExecStartPre=/bin/sh -c 'for i in $(seq 60); do [ -e /proc/asound/samsunga11 ] && exit 0; sleep 1; done; exit 1'
+ExecStart=/usr/local/bin/a11-audio speaker
+ExecStart=/usr/local/bin/a11-audio mic main
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

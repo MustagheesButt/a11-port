@@ -1,0 +1,99 @@
+From f8b122508a9164ad596321c9be2106f709be168f Mon Sep 17 00:00:00 2001
+From: a11-port <a11-port@localhost>
+Date: Mon, 7 Dec 2026 16:23:34 +0500
+Subject: [PATCH] lk2nd: msm8953: add Samsung Galaxy A11 (SM-A115F)
+
+---
+ lk2nd/device/dts/msm8953/rules.mk             |  2 +
+ .../dts/msm8953/sdm450-samsung-a11q.dts       | 61 +++++++++++++++++++
+ 2 files changed, 63 insertions(+)
+ create mode 100644 lk2nd/device/dts/msm8953/sdm450-samsung-a11q.dts
+
+diff --git a/lk2nd/device/dts/msm8953/rules.mk b/lk2nd/device/dts/msm8953/rules.mk
+index bf45e40..f59666b 100644
+--- a/lk2nd/device/dts/msm8953/rules.mk
++++ b/lk2nd/device/dts/msm8953/rules.mk
+@@ -24,6 +24,7 @@ ADTBS += \
+ 	$(LOCAL_DIR)/sda450-samsung-r05.dtb \
+ 	$(LOCAL_DIR)/sdm450-motorola-ali.dtb \
+ 	$(LOCAL_DIR)/sdm450-mtp.dtb \
++	$(LOCAL_DIR)/sdm450-samsung-a11q.dtb \
+ 	$(LOCAL_DIR)/sdm450-samsung-r04.dtb \
+ 	$(LOCAL_DIR)/sdm450-xiaomi-rosy.dtb \
+ 	$(LOCAL_DIR)/sdm632-fairphone-fp3.dtb \
+@@ -34,4 +35,5 @@ ADTBS += \
+ QCDTBS += \
+ 	$(LOCAL_DIR)/msm8953-motorola-potter.dtb \
+ 	$(LOCAL_DIR)/msm8953-mtp.dtb \
++	$(LOCAL_DIR)/sdm450-samsung-a11q.dtb \
+ 	$(LOCAL_DIR)/sdm450-samsung-r04.dtb \
+diff --git a/lk2nd/device/dts/msm8953/sdm450-samsung-a11q.dts b/lk2nd/device/dts/msm8953/sdm450-samsung-a11q.dts
+new file mode 100644
+index 0000000..58a3967
+--- /dev/null
++++ b/lk2nd/device/dts/msm8953/sdm450-samsung-a11q.dts
+@@ -0,0 +1,61 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/*
++ * Samsung Galaxy A11 (SM-A115F, a11q), SDM450 + PMI632.
++ * The stock bootloader matches the appended DTB by msm-id/pmic-id and picks a
++ * dtbo entry by board-id (QRD, pcba_config). Flash a minimal dtbo with this.
++ */
++
++/dts-v1/;
++
++#include <skeleton64.dtsi>
++#include <lk2nd.dtsi>
++
++/ {
++	qcom,msm-id = <QCOM_ID_SDM450 0>;
++	qcom,pmic-id = <0x10016 0x25 0x0 0x0>;
++
++	/* Nodes the stock bootloader may look up or patch. */
++	soc {
++		#address-cells = <1>;
++		#size-cells = <1>;
++		ranges = <0x0 0x0 0x0 0xffffffff>;
++
++		qcom,memshare {
++			qcom,client_1 {
++				qcom,peripheral-size = <0x200000>;
++			};
++			qcom,client_2 {
++				qcom,peripheral-size = <0x300000>;
++			};
++			qcom,client_3 {
++				qcom,peripheral-size = <0x500000>;
++			};
++		};
++	};
++
++	reserved-memory {
++		#address-cells = <2>;
++		#size-cells = <2>;
++		ranges;
++
++		dfps_data_mem@90000000 {
++			reg = <0x0 0x90000000 0x0 0x1000>;
++			label = "dfps_data_mem";
++		};
++
++		splash_region@90001000 {
++			reg = <0x0 0x90001000 0x0 0x13ff000>;
++			label = "cont_splash_mem";
++		};
++	};
++};
++
++&lk2nd {
++	a11q {
++		model = "Samsung Galaxy A11 (SM-A115F)";
++		compatible = "samsung,a11q";
++		lk2nd,match-bootloader = "A115*";
++
++		lk2nd,dtb-files = "sdm450-samsung-a11q";
++	};
++};
+-- 
+2.47.3
+

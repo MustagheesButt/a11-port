@@ -1,0 +1,10 @@
+[Unit]
+Description=Power key toggles the display
+After=systemd-logind.service
+
+[Service]
+ExecStart=/usr/local/bin/a11-powerkey
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

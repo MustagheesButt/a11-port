@@ -1,0 +1,72 @@
+# What is ignored here can be downloaded, extracted or rebuilt: see DEPENDENCIES.md.
+# Exceptions are marked PRIVATE: those exist only on your disk, so back them up.
+
+# --- PRIVATE: this phone's identity and personal data. Never commit.
+# IMEI and radio calibration (cannot be recreated)
+/modem-backup/
+# Android bug report (accounts, serial numbers, logs)
+/bugreport/
+# Bootloader log and stock command line (serial numbers)
+lk-log.txt
+stock-cmdline.txt
+getprop.txt
+# SSH public keys baked into the rootfs
+/authorized_keys
+
+# --- Upstream sources with their own git history (our changes are *-a11q.patch)
+/linux/
+/lk2nd/
+/heimdall-src/
+/lmdpdg/
+
+# --- Toolchains and downloaded tools
+/.cargo/
+/.rustup/
+/rustup-init.sh
+/tools/
+
+# --- Samsung/Qualcomm firmware and files extracted from it
+/firmware/*
+!/firmware/a11.pit.txt
+/super/*
+!/super/lpdump.py
+/fw/
+/audio-firmware/
+/modem-firmware/
+/gpu-firmware/
+/touch/*.bin
+
+# --- Stock device trees split from the firmware
+/dt/*
+!/dt/split.py
+!/dt/mkdtbo.py
+!/dt/panel-boe-ft8165.dts
+
+# --- Reference code for the charger work (the result is in kernel-a11q.patch)
+/charger/
+
+# --- Generated panel drivers (the one in use is in panel-boe-ft8165/)
+/panel/
+
+# --- Build output
+/out/
+/arch/*
+!/arch/build-rootfs.sh
+/diag/*
+!/diag/white.S
+*.log
+*.img
+*.o
+*.elf
+*.dtb
+*.dtbo
+*.tar.gz
+*.tar.md5
+__pycache__/
+*.pyc
+
+# --- Editors and macOS
+.DS_Store
+._*
+*.swp
+*~

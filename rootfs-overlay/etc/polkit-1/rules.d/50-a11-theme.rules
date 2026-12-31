@@ -1,0 +1,11 @@
+// a11-theme: a local, active user in wheel may restart the Phosh session
+// without a password. Applying a theme needs it (Phosh reads its GTK3
+// stylesheets only at start).
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.freedesktop.systemd1.manage-units" &&
+        action.lookup("unit") == "phosh.service" &&
+        action.lookup("verb") == "restart" &&
+        subject.local && subject.active && subject.isInGroup("wheel")) {
+        return polkit.Result.YES;
+    }
+});
